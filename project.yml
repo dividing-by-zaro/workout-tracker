@@ -19,9 +19,8 @@ targets:
         excludes:
           - "**/*.xcassets/AppIcon.appiconset/Contents.json"
           - Resources
-    resources:
-      - path: Kiln/Assets.xcassets
       - path: Kiln/Resources
+        buildPhase: resources
     settings:
       base:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

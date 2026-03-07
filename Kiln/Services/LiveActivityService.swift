@@ -27,8 +27,14 @@ final class LiveActivityService {
         alertConfiguration: AlertConfiguration? = nil
     ) {
         let content = ActivityContent(state: state, staleDate: nil)
+        let activityId = activity.id
         Task {
-            await activity.update(content, alertConfiguration: alertConfiguration)
+            do {
+                await activity.update(content, alertConfiguration: alertConfiguration)
+                print("LiveActivityService: update succeeded for \(activityId)")
+            } catch {
+                print("LiveActivityService: update FAILED for \(activityId) — \(error)")
+            }
         }
     }
 

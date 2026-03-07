@@ -38,10 +38,8 @@ final class WorkoutSessionManager {
     private var currentActivity: Activity<WorkoutActivityAttributes>?
     private var modelContext: ModelContext?
     private var elapsedTimer: Timer?
-    private var backgroundTaskId: UIBackgroundTaskIdentifier = .invalid
     private var restExpiryWorkItem: DispatchWorkItem?
 
-    var hasInterruptedWorkout: Bool = false
     var celebrationData: CelebrationData?
     var shouldSwitchToWorkoutTab: Bool = false
 
@@ -68,21 +66,11 @@ final class WorkoutSessionManager {
             return
         }
         activeWorkout = interrupted
-        hasInterruptedWorkout = true
         startElapsedTimer()
         restTimer.syncFromPersistedState()
         syncCacheToSwiftData()
-    }
-
-    func resumeInterruptedWorkout() {
-        hasInterruptedWorkout = false
-        reconnectLiveActivity()
         backgroundAudio.startSilentAudio()
-    }
-
-    func discardInterruptedWorkout(context: ModelContext) {
-        hasInterruptedWorkout = false
-        discardWorkout(context: context)
+        reconnectLiveActivity()
     }
 
     // MARK: - Start Workout from Template
@@ -247,7 +235,6 @@ final class WorkoutSessionManager {
         activeWorkout = nil
         elapsedSeconds = 0
         lastCompletedSetId = nil
-        hasInterruptedWorkout = false
     }
 
     // MARK: - Celebration Data
@@ -407,8 +394,12 @@ final class WorkoutSessionManager {
     }
 
     func updateLiveActivity(alertConfiguration: AlertConfiguration? = nil) {
-        guard let activity = currentActivity else { return }
+        guard let activity = currentActivity else {
+            print("WorkoutSessionManager: updateLiveActivity skipped — currentActivity is nil")
+            return
+        }
         let state = liveActivityService.buildContentState(from: self)
+        print("WorkoutSessionManager: updateLiveActivity — isRestTimerActive=\(state.isRestTimerActive), setNumber=\(state.setNumber), isWorkoutComplete=\(state.isWorkoutComplete)")
         liveActivityService.updateActivity(activity, state: state, alertConfiguration: alertConfiguration)
     }
 
@@ -427,7 +418,9 @@ final class WorkoutSessionManager {
 
     func reconnectLiveActivity() {
         guard activeWorkout != nil, currentActivity == nil else { return }
-        for activity in Activity<WorkoutActivityAttributes>.activities {
+        let activities = Activity<WorkoutActivityAttributes>.activities
+        print("WorkoutSessionManager: reconnectLiveActivity — found \(activities.count) activities")
+        for activity in activities {
             currentActivity = activity
             updateLiveActivity()
             cacheCurrentState()
@@ -522,9 +515,11 @@ final class WorkoutSessionManager {
         // so buildContentState finds the correct next set
         applyPendingCompletionsInMemory()
 
-        // Play alert sound directly through our audio session — the
-        // AlertConfiguration sound is suppressed by the active .playback session
+        // Play alert tone first (keeps audio session alive), then pause silent
+        // player so AlertConfiguration can punch through the lock screen —
+        // the active .playback silent loop suppresses it otherwise.
         backgroundAudio.playAlertSound()
+        backgroundAudio.pauseSilentAudio()
 
         let alert = AlertConfiguration(
             title: "Rest Complete",
@@ -533,6 +528,11 @@ final class WorkoutSessionManager {
         )
         updateLiveActivity(alertConfiguration: alert)
         cacheCurrentState()
+
+        // Restart silent audio after a short delay to keep the app alive
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+            self?.backgroundAudio.startSilentAudio()
+        }
     }
 
     /// Marks pending completion set IDs as complete in the in-memory model graph
@@ -557,10 +557,6 @@ final class WorkoutSessionManager {
     private func scheduleBackgroundRestExpiry(duration: Int) {
         cancelBackgroundRestExpiry()
 
-        backgroundTaskId = UIApplication.shared.beginBackgroundTask { [weak self] in
-            self?.endBackgroundTask()
-        }
-
         let workItem = DispatchWorkItem { [weak self] in
             guard let self else { return }
             Task { @MainActor in
@@ -568,7 +564,6 @@ final class WorkoutSessionManager {
                     self.restTimer.stop()
                     self.handleTimerExpired()
                 }
-                self.endBackgroundTask()
             }
         }
         restExpiryWorkItem = workItem
@@ -578,14 +573,6 @@ final class WorkoutSessionManager {
     private func cancelBackgroundRestExpiry() {
         restExpiryWorkItem?.cancel()
         restExpiryWorkItem = nil
-        endBackgroundTask()
-    }
-
-    private func endBackgroundTask() {
-        if backgroundTaskId != .invalid {
-            UIApplication.shared.endBackgroundTask(backgroundTaskId)
-            backgroundTaskId = .invalid
-        }
     }
 
     // MARK: - Foreground Resume
