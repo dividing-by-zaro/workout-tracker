@@ -45,10 +45,25 @@ See your full workout history and weekly trends at a glance.
   <img src="screenshots/screenshot-profile-framed.png" width="225" />
 </p>
 
+<p align="center">
+  <img src="screenshots/screenshot-exercises-framed.png" width="225" />
+  <img src="screenshots/screenshot-exercise-detail-framed.png" width="225" />
+  <img src="screenshots/screenshot-graphs-framed.png" width="225" />
+</p>
+
 - Browse, edit, and delete past workouts
 - Dedicated Exercises tab — browse all exercises alphabetically, tap any to see your full history with set details
-- Workouts-per-week chart on your profile
+- Workouts-per-week chart on your profile, plus graphs for any exercise you choose
 - Celebration screen when you finish a workout
+
+## Or just say what you want
+
+<p align="center">
+  <img src="screenshots/screenshot-chat-framed.png" width="225" />
+</p>
+
+- Describe a workout and start it, log one you already did, or change anything else in the app
+- Check what it prepared, then tap to apply it
 
 ## Built for self-hosting
 

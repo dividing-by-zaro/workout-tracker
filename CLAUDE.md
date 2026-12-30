@@ -103,7 +103,7 @@ timer-backend/
 
 scripts/
 ├── frame_screenshots.py           # Adds iPhone device frames to PNG screenshots (Pillow)
-└── generate_banner.py             # Generates README banner with app icon, grain texture, title (Pillow + numpy)
+└── generate_brand_art.py          # Draws the app icon and README banner in the Melt style (Pillow + numpy)
 
 screenshots/                       # Framed screenshots + banner for README (committed, gitignore exception)
 

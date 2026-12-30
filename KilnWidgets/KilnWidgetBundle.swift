@@ -41,7 +41,7 @@ struct WorkoutLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                Image(systemName: "flame.fill")
+                Image(systemName: "dumbbell.fill")
                     .foregroundStyle(WidgetDesign.palette.accent)
             } compactTrailing: {
                 if context.state.isRestTimerActive {
@@ -53,7 +53,7 @@ struct WorkoutLiveActivity: Widget {
                         .font(.caption)
                 }
             } minimal: {
-                Image(systemName: "flame.fill")
+                Image(systemName: "dumbbell.fill")
                     .foregroundStyle(WidgetDesign.palette.accent)
             }
         }
