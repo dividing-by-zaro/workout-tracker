@@ -4,6 +4,7 @@ import os
 import sys
 from datetime import datetime, timezone
 
+import httpx
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -172,4 +173,11 @@ def test_endpoint(monkeypatch):
         raise main.AgentsException("secret detail")
     monkeypatch.setattr(wa, "run_chat", broken)
     failed = client.post("/api/chat/workout", json=body, headers=auth)
-    assert failed.status_code == 502 and "secret" not in failed.text
+    assert failed.status_code == 500 and "secret" not in failed.text
+
+    async def expired(req, db, user_id):
+        response = httpx.Response(401, request=httpx.Request("POST", "https://api.openai.com"))
+        raise main.AuthenticationError("key detail", response=response, body=None)
+    monkeypatch.setattr(wa, "run_chat", expired)
+    failed = client.post("/api/chat/workout", json=body, headers=auth)
+    assert failed.status_code == 500 and "expired" in failed.json()["error"]

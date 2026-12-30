@@ -9,7 +9,7 @@ from datetime import datetime, timezone, timedelta
 from agents.exceptions import AgentsException
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from openai import OpenAIError
+from openai import AuthenticationError, OpenAIError, RateLimitError
 from pydantic import BaseModel
 
 import workout_agent
@@ -341,19 +341,25 @@ async def chat_workout(req: workout_agent.ChatRequest, request: Request):
             status_code=503,
             content={"error": "Workout chat isn't set up. Add OPENAI_API_KEY to the backend."},
         )
+    # Failures use 500/503, not 502/504: Cloudflare replaces the body of those with
+    # its own error page, so the app would never see the message.
     try:
         async with asyncio.timeout(CHAT_TIMEOUT_SECONDS):
             return await workout_agent.run_chat(req, get_db(), request.state.user["_id"])
     except TimeoutError:
         print("Workout chat timed out")
         return JSONResponse(
-            status_code=504, content={"error": "That took too long. Please try again."}
+            status_code=503, content={"error": "That took too long. Please try again."}
         )
     except (AgentsException, OpenAIError) as e:
         print(f"Workout chat failed: {type(e).__name__}: {e}")
-        return JSONResponse(
-            status_code=502, content={"error": "The workout builder had a problem. Please try again."}
-        )
+        if isinstance(e, AuthenticationError):
+            message = "OpenAI rejected the server's API key. It may be wrong or expired."
+        elif isinstance(e, RateLimitError):
+            message = "OpenAI's usage limit was reached. Check your billing, or try again soon."
+        else:
+            message = "The workout builder had a problem. Please try again."
+        return JSONResponse(status_code=500, content={"error": message})
 
 
 @app.post("/api/sync-glade")

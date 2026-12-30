@@ -51,12 +51,18 @@ async def _get_sync_user_id():
     return _sync_user_id
 
 
+def _started_at(doc: dict) -> datetime:
+    """MongoDB returns datetimes without a timezone; they are always UTC."""
+    started_at = doc["started_at"]
+    return started_at if started_at.tzinfo else started_at.replace(tzinfo=timezone.utc)
+
+
 def _is_syncable(doc: dict) -> bool:
     return (
         doc.get("completed_at") is not None
         and doc.get("duration_seconds") is not None
         and doc.get("started_at") is not None
-        and doc["started_at"] >= SYNC_CUTOFF
+        and _started_at(doc) >= SYNC_CUTOFF
         and round(doc["duration_seconds"] / 60) >= 1
     )
 
@@ -67,7 +73,7 @@ def _source_id(local_id: str) -> str:
 
 def _build_glade_payload(doc: dict, include_activity_type: bool) -> dict:
     payload = {
-        "date": doc["started_at"].astimezone(PACIFIC).strftime("%Y-%m-%d"),
+        "date": _started_at(doc).astimezone(PACIFIC).strftime("%Y-%m-%d"),
         "duration_minutes": round(doc["duration_seconds"] / 60),
         "description": doc.get("name", ""),
     }
