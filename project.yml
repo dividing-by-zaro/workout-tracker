@@ -88,11 +88,28 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
+  KilnTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: KilnTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.izaro.kiln.tests
+        GENERATE_INFOPLIST_FILE: YES
+        DEVELOPMENT_TEAM: 85S8MAN3A4
+    dependencies:
+      - target: Kiln
+
 schemes:
   Kiln:
     build:
       targets:
         Kiln: all
         KilnWidgets: all
+        KilnTests: [test]
+    test:
+      targets:
+        - KilnTests
     run:
       config: Debug

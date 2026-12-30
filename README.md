@@ -57,7 +57,7 @@ See your full workout history and weekly trends at a glance.
 - Offline-tolerant — cached profile allows app use without the backend (rest timer notifications may be unreliable, though)
 - Workout history syncs to the server (client-authoritative)
 - Optional daily Google Drive backups of the MongoDB database
-- Optional workout chat — describe a workout in plain words and get every set filled in, including exercises you don't have yet (needs an OpenAI API key)
+- Optional chat that can do anything you can do in the app: create, log and edit workouts (including the one in progress), and manage templates, exercises and graphs. You check every change before it's applied (needs an OpenAI API key)
 - Optional Glade integration — automatically push completed workouts to an external data aggregation system
 
 ## Getting Started
@@ -108,9 +108,9 @@ The backend is a FastAPI service in `timer-backend/`. It handles APNS push for L
 5. Verify: `curl http://your-server:8000/health` should return `{"status":"ok"}`
 6. On first launch, the backend creates an account for each name in `SEED_USER_NAMES` and prints their API keys to stdout in Coolify's Logs. Save these — each user enters their key on the iOS login screen.
 
-### Optional: workout chat
+### Optional: chat
 
-Set `OPENAI_API_KEY` on the backend and redeploy. Chat messages, your exercise list, templates and relevant workout history are sent to OpenAI when you use it. Set `KILN_AGENT_MODEL` to use a different model from the default in `workout_agent.py`. Without a key, the rest of the app works as usual.
+Set `OPENAI_API_KEY` on the backend and redeploy. Each message sends your full Kiln data to your own backend. The backend passes OpenAI your messages, exercise list with last sessions, templates, graphs, recent workout names and the workout in progress, plus any past workouts the chat looks up. Set `KILN_AGENT_MODEL` to use a different model from the default in `workout_agent.py`. Without a key, the rest of the app works as usual.
 
 ### Optional: daily Google Drive backups
 

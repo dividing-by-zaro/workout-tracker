@@ -45,7 +45,7 @@ struct ActiveWorkoutView: View {
                             .padding(.horizontal, DesignSystem.Spacing.padCardOuter)
                         }
 
-                        WorkoutChatButton(title: "Describe exercises to add")
+                        WorkoutChatButton(title: "Tell Kiln what to change")
                             .padding(.horizontal, DesignSystem.Spacing.padCardOuter)
 
                         Color.clear

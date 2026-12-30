@@ -1,26 +1,31 @@
 import SwiftUI
 import SwiftData
 
-/// Describe a workout in plain words, get a filled-in draft back, then apply it.
+/// Say what you want in plain words, check what it prepared, then apply it.
 struct WorkoutChatView: View {
     @Environment(WorkoutChatService.self) private var chat
     @Environment(WorkoutSessionManager.self) private var sessionManager
+    @Environment(AlertSoundService.self) private var alertSounds
+    @Environment(AuthService.self) private var authService
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.dismiss) private var dismiss
     @State private var input = ""
-    @State private var applyError: String?
     @FocusState private var isInputFocused: Bool
 
     private static let bottomID = "bottom"
 
     private var examples: [String] {
         if sessionManager.isWorkoutInProgress {
-            return ["Add 3 sets of 12 lateral raises at 15", "Finish me off with 10 minutes on the bike"]
+            return [
+                "Done, got 8 reps",
+                "Drop the rest of my sets by 10 lb",
+                "Add 3 sets of 12 lateral raises at 15"
+            ]
         }
         return [
             "Bench 3x10 at 135, then dumbbell rows 3x12 at 50",
             "Same as my last workout, but 5 lb heavier",
-            "This morning I ran 3 miles in 30 minutes"
+            "Yesterday at 7am I ran 3 miles in 30 minutes",
+            "Add pull ups to one of my templates"
         ]
     }
 
@@ -46,11 +51,14 @@ struct WorkoutChatView: View {
                         if let error = chat.errorMessage {
                             errorRow(error)
                         }
+                        if !chat.changes.isEmpty {
+                            ChatChangesCard(changes: chat.changes)
+                        }
                         if let draft = chat.draft {
                             WorkoutDraftCard(draft: draft)
-                            if !chat.isSending {
-                                actions(for: draft)
-                            }
+                        }
+                        if chat.hasPending, !chat.isSending {
+                            actions
                         }
                         Color.clear.frame(height: 1).id(Self.bottomID)
                     }
@@ -63,13 +71,13 @@ struct WorkoutChatView: View {
             }
             .safeAreaInset(edge: .bottom) { inputBar }
             .brickWallBackground()
-            .navigationTitle(sessionManager.isWorkoutInProgress ? "Add to Workout" : "Describe a Workout")
+            .navigationTitle("Chat")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(DesignSystem.Colors.bg, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button("Close") { chat.dismiss() }
                         .font(DesignSystem.Typography.button)
                         .foregroundStyle(DesignSystem.Colors.ink2)
                 }
@@ -81,13 +89,13 @@ struct WorkoutChatView: View {
                     }
                 }
             }
-            .alert("Couldn't save", isPresented: Binding(
-                get: { applyError != nil },
-                set: { if !$0 { applyError = nil } }
+            .alert("Couldn't apply that", isPresented: Binding(
+                get: { chat.applyError != nil },
+                set: { if !$0 { chat.applyError = nil } }
             )) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(applyError ?? "")
+                Text(chat.applyError ?? "")
             }
             .onAppear {
                 if chat.messages.isEmpty { isInputFocused = true }
@@ -99,7 +107,7 @@ struct WorkoutChatView: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-            Text("Say what you're doing, or what you did. Exercises you don't have yet get created for you.")
+            Text("Tell me what you're doing, what you did, or what to change. I can do anything you can do in Kiln, and nothing changes until you tap to apply it.")
                 .font(DesignSystem.Typography.body)
                 .foregroundStyle(DesignSystem.Colors.ink2)
                 .padding(.bottom, DesignSystem.Spacing.xs)
@@ -121,9 +129,21 @@ struct WorkoutChatView: View {
         }
     }
 
+    @ViewBuilder
     private func bubble(for message: WorkoutChatMessage) -> some View {
-        let isUser = message.role == .user
-        return Text(message.text)
+        if message.role == .event {
+            Text(message.text)
+                .font(DesignSystem.Typography.helper12)
+                .foregroundStyle(DesignSystem.Colors.ink2)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        } else {
+            spokenBubble(message.text, isUser: message.role == .user)
+        }
+    }
+
+    private func spokenBubble(_ text: String, isUser: Bool) -> some View {
+        Text(text)
             .font(DesignSystem.Typography.body)
             .foregroundStyle(isUser ? DesignSystem.Colors.brickText : DesignSystem.Colors.ink)
             .textSelection(.enabled)
@@ -142,7 +162,7 @@ struct WorkoutChatView: View {
                 .foregroundStyle(DesignSystem.Colors.ink)
             Spacer()
             Button("Try again") {
-                chat.retry(activeWorkout: sessionManager.activeWorkout, context: modelContext)
+                chat.retry(snapshot: makeSnapshot)
             }
             .font(DesignSystem.Typography.button)
             .foregroundStyle(DesignSystem.Colors.brick2)
@@ -154,9 +174,9 @@ struct WorkoutChatView: View {
     private var inputBar: some View {
         HStack(alignment: .bottom, spacing: DesignSystem.Spacing.sm) {
             TextField(
-                "Describe your workout",
+                "Message",
                 text: $input,
-                prompt: Text(chat.draft == nil ? "Describe your workout" : "Change something")
+                prompt: Text(chat.hasPending ? "Change something" : "What do you want to do?")
                     .foregroundStyle(DesignSystem.Colors.ink3),
                 axis: .vertical
             )
@@ -189,7 +209,7 @@ struct WorkoutChatView: View {
     }
 
     private func send() {
-        chat.send(input, activeWorkout: sessionManager.activeWorkout, context: modelContext)
+        chat.send(input, snapshot: makeSnapshot)
         input = ""
         isInputFocused = false
     }
@@ -201,132 +221,194 @@ struct WorkoutChatView: View {
         }
     }
 
-    // MARK: - Applying the draft
-
-    @ViewBuilder
-    private func actions(for draft: WorkoutDraft) -> some View {
-        switch draft.action {
-        case .start, .addToActive:
-            // Follow the live session, not the draft: a workout may have started
-            // or finished since the draft was made.
-            if sessionManager.isWorkoutInProgress {
-                primaryButton("Add to workout") { addToActive(draft) }
-            } else {
-                primaryButton("Start workout") { start(draft) }
-            }
-            templateButton(for: draft)
-        case .log:
-            primaryButton("Log workout") { log(draft) }
-            templateButton(for: draft)
-        case .template:
-            if chat.savedTemplateId == nil {
-                primaryButton(draft.templateId == nil ? "Save template" : "Update template") { saveTemplate(draft) }
-            } else {
-                savedLabel
-                if !sessionManager.isWorkoutInProgress {
-                    primaryButton("Start workout") { start(draft) }
-                }
-            }
-        case .exercises:
-            let count = draft.exercises.filter(\.isNew).count
-            primaryButton(count == 1 ? "Add exercise" : "Add \(count) exercises") { createExercises(draft) }
-        }
+    private func makeSnapshot() -> ChatSnapshot {
+        ChatSnapshotBuilder.make(
+            context: modelContext,
+            activeWorkout: sessionManager.activeWorkout,
+            restTimerRunning: sessionManager.restTimer.isRunning,
+            alertSound: alertSounds.selected,
+            refs: chat.refs
+        )
     }
 
-    @ViewBuilder
-    private func templateButton(for draft: WorkoutDraft) -> some View {
-        if chat.savedTemplateId == nil {
-            Button { saveTemplate(draft) } label: {
-                Text("Save as template")
+    // MARK: - Applying
+
+    private var actions: some View {
+        VStack(spacing: DesignSystem.Spacing.sm) {
+            Button { apply(asTemplate: false) } label: {
+                Text(applyTitle)
                     .font(DesignSystem.Typography.buttonLarge)
-                    .foregroundStyle(DesignSystem.Colors.brick2)
+                    .foregroundStyle(DesignSystem.Colors.brickText)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .chatCard()
+                    .padding(.vertical, 14)
+                    .background(BrickButtonBackground(cornerRadius: 8))
+                    .mortarShadow()
             }
-            .buttonStyle(.plain)
-        } else {
-            savedLabel
+            if let draft = chat.draft, draft.action != .template, chat.changes.isEmpty {
+                secondaryButton("Save as template") { apply(asTemplate: true) }
+            }
+            secondaryButton("Cancel") { chat.clearPending(note: "Cancelled. Nothing was changed.") }
         }
     }
 
-    private var savedLabel: some View {
-        Label("Saved to your templates", systemImage: DesignSystem.Icon.checkmark)
-            .font(DesignSystem.Typography.button)
-            .foregroundStyle(DesignSystem.Colors.ink2)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
+    private var applyTitle: String {
+        guard let draft = chat.draft else {
+            guard chat.changes.count == 1 else { return "Apply \(chat.changes.count) changes" }
+            switch chat.changes[0].op {
+            case .startTemplate: return "Start workout"
+            case .finishWorkout, .finishAndUpdateTemplate: return "Finish workout"
+            case .discardWorkout: return "Discard workout"
+            case .deleteWorkout, .deleteExercise, .deleteTemplate, .deleteChart: return "Delete"
+            case .mergeExercise: return "Merge"
+            case .logOut: return "Log out"
+            default: return "Apply"
+            }
+        }
+        guard chat.changes.isEmpty else { return "Apply everything" }
+        switch draft.action {
+        case .start: return "Start workout"
+        case .log: return "Log workout"
+        case .template: return "Save template"
+        }
     }
 
-    private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+    private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(DesignSystem.Typography.buttonLarge)
-                .foregroundStyle(DesignSystem.Colors.brickText)
+                .foregroundStyle(DesignSystem.Colors.brick2)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(BrickButtonBackground(cornerRadius: 8))
-                .mortarShadow()
+                .padding(.vertical, 13)
+                .chatCard()
         }
+        .buttonStyle(.plain)
     }
 
-    private func start(_ draft: WorkoutDraft) {
-        let templateId = chat.savedTemplateId
-        attempt {
-            try sessionManager.startWorkout(from: draft, templateId: templateId, context: modelContext)
-            finish()
-        }
-    }
-
-    private func addToActive(_ draft: WorkoutDraft) {
-        guard let workout = sessionManager.activeWorkout else { return }
-        attempt {
-            try WorkoutDraftService.insertExercises(from: draft, into: workout, in: modelContext)
-            try modelContext.save()
-            sessionManager.syncLiveActivityState()
-            finish()
-        }
-    }
-
-    private func log(_ draft: WorkoutDraft) {
-        attempt {
-            let workout = try WorkoutDraftService.logWorkout(from: draft, in: modelContext)
-            try modelContext.save()
-            if let syncService = sessionManager.syncService {
-                Task { await syncService.uploadWorkout(workout) }
+    private func apply(asTemplate: Bool) {
+        isInputFocused = false
+        let draft = chat.draft, changes = chat.changes
+        let applier = ChatChangeApplier(
+            context: modelContext, session: sessionManager, alertSounds: alertSounds, refs: chat.refs,
+            logOut: { [sessionManager, authService] in
+                if sessionManager.activeWorkout != nil { sessionManager.reset() }
+                authService.logout()
             }
-            finish()
-        }
-    }
-
-    private func saveTemplate(_ draft: WorkoutDraft) {
-        attempt {
-            let template = try WorkoutDraftService.saveTemplate(from: draft, in: modelContext)
-            try modelContext.save()
-            chat.savedTemplateId = template.id
-        }
-    }
-
-    private func createExercises(_ draft: WorkoutDraft) {
-        attempt {
-            _ = try WorkoutDraftService.resolveExercises(for: draft, in: modelContext)
-            try modelContext.save()
-            finish()
-        }
-    }
-
-    private func attempt(_ work: () throws -> Void) {
+        )
         do {
-            try work()
+            // Before closing anything, so a refusal is shown right here.
+            try applier.validate(changes)
+            let endsSession = changes.contains { [.finishWorkout, .finishAndUpdateTemplate, .discardWorkout].contains($0.op) }
+            if draft?.action == .start, !asTemplate, sessionManager.isWorkoutInProgress, !endsSession {
+                throw ChatApplyError.outOfDate
+            }
         } catch {
-            modelContext.rollback()
-            applyError = error.localizedDescription
+            chat.clearPending(note: "Couldn't be applied, because the app's data changed in the meantime.")
+            chat.applyError = error.localizedDescription
+            return
+        }
+
+        let job = ChatApplyJob(
+            applier: applier, chat: chat, session: sessionManager, context: modelContext,
+            draft: draft, changes: changes, asTemplate: asTemplate)
+        if job.changesSession {
+            chat.dismiss { job.run() }
+        } else if job.run(), !changes.isEmpty, changes.allSatisfy({ sessionManager.activeWorkout != nil && $0.editsLiveWorkout(sessionManager, refs: chat.refs) }), draft == nil {
+            // Edits to the workout on screen: get out of the way and show it.
+            chat.dismiss(then: {})
+        }
+    }
+}
+
+private extension ChatChange {
+    @MainActor
+    func editsLiveWorkout(_ session: WorkoutSessionManager, refs: ChatRefTable) -> Bool {
+        op == .skipRest || op == .createExercise
+            || (workoutId != nil && refs.id(for: workoutId) == session.activeWorkout?.id)
+    }
+}
+
+/// Applies what's pending. Separate from the view because it may run after the sheet is gone.
+@MainActor
+private struct ChatApplyJob {
+    let applier: ChatChangeApplier
+    let chat: WorkoutChatService
+    let session: WorkoutSessionManager
+    let context: ModelContext
+    let draft: WorkoutDraft?
+    let changes: [ChatChange]
+    let asTemplate: Bool
+
+    var changesSession: Bool {
+        changes.contains { $0.op.changesSession } || (draft?.action == .start && !asTemplate)
+    }
+
+    @discardableResult
+    func run() -> Bool {
+        do {
+            var done = changes.map(\.summary)
+            if !changes.isEmpty {
+                try applier.apply(changes)
+                chat.markChangesApplied()
+            }
+            if let draft { done.append(try apply(draft)) }
+            chat.clearPending(note: "Applied: " + done.joined(separator: "; "))
+            return true
+        } catch {
+            context.rollback()
+            chat.applyError = error.localizedDescription
+            chat.isPresented = true
+            return false
         }
     }
 
-    private func finish() {
-        dismiss()
-        chat.reset()
+    private func apply(_ draft: WorkoutDraft) throws -> String {
+        if asTemplate || draft.action == .template {
+            try WorkoutDraftService.saveTemplate(from: draft, refs: chat.refs, in: context)
+            try context.save()
+            return "Saved template \(draft.name)"
+        }
+        if draft.action == .log {
+            let workout = try WorkoutDraftService.logWorkout(from: draft, refs: chat.refs, in: context)
+            try context.save()
+            if let sync = session.syncService {
+                Task { await sync.uploadWorkout(workout) }
+            }
+            return "Logged \(draft.name)"
+        }
+        try session.startWorkout(from: draft, refs: chat.refs, context: context)
+        return "Started \(draft.name)"
+    }
+}
+
+// MARK: - Changes card
+
+struct ChatChangesCard: View {
+    let changes: [ChatChange]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(changes.enumerated()), id: \.offset) { _, change in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: change.permanent ? "exclamationmark.triangle" : "circle.fill")
+                        .font(.system(size: change.permanent ? 13 : 5))
+                        .foregroundStyle(DesignSystem.Colors.brick2)
+                        .frame(width: 16)
+                        .accessibilityHidden(true)
+                    Text(change.summary)
+                        .font(DesignSystem.Typography.sans(14))
+                        .foregroundStyle(DesignSystem.Colors.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if changes.contains(where: { $0.permanent && $0.op != .logOut }) {
+                Text("This can't be undone.")
+                    .font(DesignSystem.Typography.sans(13, weight: .semibold))
+                    .foregroundStyle(DesignSystem.Colors.brick2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DesignSystem.Spacing.padCardInner)
+        .chatCard(cornerRadius: DesignSystem.CornerRadius.card)
     }
 }
 
@@ -408,11 +490,11 @@ struct WorkoutDraftCard: View {
 
 /// Field-shaped button that opens the chat.
 struct WorkoutChatButton: View {
+    @Environment(WorkoutChatService.self) private var chat
     let title: String
-    @State private var showChat = false
 
     var body: some View {
-        Button { showChat = true } label: {
+        Button { chat.isPresented = true } label: {
             HStack(spacing: 10) {
                 Image(systemName: "text.bubble")
                     .font(.system(size: 15))
@@ -426,7 +508,6 @@ struct WorkoutChatButton: View {
             .chatCard(cornerRadius: DesignSystem.CornerRadius.card)
         }
         .buttonStyle(.plain)
-        .sheet(isPresented: $showChat) { WorkoutChatView() }
     }
 }
 

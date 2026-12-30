@@ -333,9 +333,9 @@ async def get_workout_ids(request: Request):
     return {"local_ids": ids}
 
 
-@app.post("/api/chat/workout")
-async def chat_workout(req: workout_agent.ChatRequest, request: Request):
-    """One turn of the workout chat. Returns a reply and a draft; saves nothing."""
+@app.post("/api/chat/workout", response_model_exclude_none=True)
+async def chat_workout(req: workout_agent.ChatRequest) -> workout_agent.ChatResponse:
+    """One turn of the workout chat. Returns proposed changes; saves nothing."""
     if not workout_agent.is_configured():
         return JSONResponse(
             status_code=503,
@@ -345,7 +345,7 @@ async def chat_workout(req: workout_agent.ChatRequest, request: Request):
     # its own error page, so the app would never see the message.
     try:
         async with asyncio.timeout(CHAT_TIMEOUT_SECONDS):
-            return await workout_agent.run_chat(req, get_db(), request.state.user["_id"])
+            return await workout_agent.run_chat(req)
     except TimeoutError:
         print("Workout chat timed out")
         return JSONResponse(

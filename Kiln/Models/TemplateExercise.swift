@@ -46,9 +46,11 @@ final class TemplateExercise {
         self.defaultSets = defaultSets
         self.exercise = exercise
         self.template = template
-        if !plannedSets.isEmpty {
-            self.plannedSetsData = try? JSONEncoder().encode(plannedSets)
-            self.plannedAt = .now
-        }
+        if !plannedSets.isEmpty { setPlan(plannedSets) }
+    }
+
+    func setPlan(_ sets: [PlannedSet]) {
+        plannedSetsData = try? JSONEncoder().encode(sets)
+        plannedAt = .now
     }
 }

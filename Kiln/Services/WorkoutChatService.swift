@@ -1,9 +1,10 @@
 import Foundation
-import SwiftData
 
 struct WorkoutChatMessage: Identifiable, Equatable {
     enum Role: String, Codable {
         case user, assistant
+        /// Something that happened in the app, such as changes being applied.
+        case event
     }
 
     let id = UUID()
@@ -11,33 +12,39 @@ struct WorkoutChatMessage: Identifiable, Equatable {
     let text: String
 }
 
-/// Holds the workout chat and talks to `POST /api/chat/workout`. The backend is
-/// stateless: every turn sends the conversation, the current draft and a snapshot
-/// of the exercise library. Lives at app level so closing the sheet keeps the chat.
+/// Holds the chat and talks to `POST /api/chat/workout`. The backend is stateless and
+/// only proposes: every turn sends the conversation, a snapshot of the app's data and
+/// whatever is still waiting to be applied. Lives at app level so the chat survives
+/// closing the sheet.
 @MainActor
 @Observable
 final class WorkoutChatService {
+    var isPresented = false
     private(set) var messages: [WorkoutChatMessage] = []
     private(set) var draft: WorkoutDraft?
+    private(set) var changes: [ChatChange] = []
     private(set) var isSending = false
     private(set) var errorMessage: String?
-    /// Set once the current draft has been saved as a template, so a workout
-    /// started from it is linked to that template.
-    var savedTemplateId: UUID?
+    /// Shown as an alert when applying failed.
+    var applyError: String?
 
+    let refs = ChatRefTable()
     private var requestTask: Task<Void, Never>?
+    private var afterDismiss: (() -> Void)?
     private static let maxMessagesSent = 40
 
-    func send(_ text: String, activeWorkout: Workout?, context: ModelContext) {
+    var hasPending: Bool { draft != nil || !changes.isEmpty }
+
+    func send(_ text: String, snapshot: @escaping () -> ChatSnapshot) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isSending else { return }
         messages.append(WorkoutChatMessage(role: .user, text: trimmed))
-        requestReply(activeWorkout: activeWorkout, context: context)
+        requestReply(snapshot: snapshot)
     }
 
-    func retry(activeWorkout: Workout?, context: ModelContext) {
-        guard messages.last?.role == .user, !isSending else { return }
-        requestReply(activeWorkout: activeWorkout, context: context)
+    func retry(snapshot: @escaping () -> ChatSnapshot) {
+        guard errorMessage != nil, !isSending else { return }
+        requestReply(snapshot: snapshot)
     }
 
     func reset() {
@@ -45,27 +52,62 @@ final class WorkoutChatService {
         requestTask = nil
         messages = []
         draft = nil
+        changes = []
         isSending = false
         errorMessage = nil
-        savedTemplateId = nil
+    }
+
+    // MARK: - Pending proposals
+
+    func clearPending(note: String) {
+        draft = nil
+        changes = []
+        messages.append(WorkoutChatMessage(role: .event, text: note))
+    }
+
+    func markChangesApplied() {
+        changes = []
+    }
+
+    // MARK: - Presentation
+
+    /// Closes the sheet and runs `action` once it's gone. Starting or ending a workout
+    /// replaces the screen behind it and may present the celebration.
+    func dismiss(then action: (() -> Void)? = nil) {
+        afterDismiss = action
+        isPresented = false
+    }
+
+    /// Returns whether something was applied, rather than the sheet just being closed.
+    func didDismiss() -> Bool {
+        guard let action = afterDismiss else { return false }
+        afterDismiss = nil
+        action()
+        return true
     }
 
     // MARK: - Request
 
-    private func requestReply(activeWorkout: Workout?, context: ModelContext) {
+    private func requestReply(snapshot: @escaping () -> ChatSnapshot) {
         isSending = true
         errorMessage = nil
-        let body = makeRequestBody(activeWorkout: activeWorkout, context: context)
-
         requestTask = Task {
+            // Reading years of history takes a moment; let the sent message appear first.
+            try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled else { return }
+            let body = ChatRequestBody(
+                messages: messages.suffix(Self.maxMessagesSent).map { .init(role: $0.role, content: String($0.text.prefix(8000))) },
+                snapshot: snapshot(),
+                draft: draft,
+                changes: changes,
+                localTime: Self.localTimestamp()
+            )
             do {
                 let response = try await Self.post(body)
                 guard !Task.isCancelled else { return }
                 messages.append(WorkoutChatMessage(role: .assistant, text: response.reply))
-                if response.draft != draft {
-                    draft = response.draft
-                    savedTemplateId = nil
-                }
+                draft = response.draft
+                changes = response.changes
             } catch {
                 guard !Task.isCancelled else { return }
                 errorMessage = (error as? ChatError)?.message
@@ -110,62 +152,6 @@ final class WorkoutChatService {
         return decoded
     }
 
-    // MARK: - Snapshot
-
-    private func makeRequestBody(activeWorkout: Workout?, context: ModelContext) -> ChatRequestBody {
-        let exercises = (try? context.fetch(FetchDescriptor<Exercise>(sortBy: [SortDescriptor(\.name)]))) ?? []
-        let templates = (try? context.fetch(FetchDescriptor<WorkoutTemplate>(sortBy: [SortDescriptor(\.name)]))) ?? []
-        let workouts = WorkoutHistoryService.fetchCompletedWorkouts(context: context) ?? []
-
-        // Workouts are newest first, so the first completed entry wins.
-        var lastSessions: [UUID: (date: Date, sets: [WorkoutSet])] = [:]
-        for workout in workouts {
-            for entry in workout.exercises {
-                guard let id = entry.exercise?.id, lastSessions[id] == nil else { continue }
-                let sets = entry.sortedSets.filter(\.isCompleted)
-                if !sets.isEmpty { lastSessions[id] = (workout.startedAt, sets) }
-            }
-        }
-
-        return ChatRequestBody(
-            messages: messages.suffix(Self.maxMessagesSent).map { .init(role: $0.role, content: $0.text) },
-            exercises: exercises.map { exercise in
-                let last = lastSessions[exercise.id]
-                return .init(
-                    id: exercise.id.uuidString,
-                    name: exercise.name,
-                    equipmentType: exercise.resolvedEquipmentType,
-                    bodyPart: exercise.resolvedBodyPart,
-                    lastPerformed: last.map { Self.dayFormatter.string(from: $0.date) },
-                    lastSets: last?.sets.map {
-                        PlannedSet(weight: $0.weight, reps: $0.reps, distance: $0.distance, seconds: $0.seconds, rpe: $0.rpe)
-                    } ?? []
-                )
-            },
-            templates: templates.map { template in
-                .init(
-                    id: template.id.uuidString,
-                    name: template.name,
-                    exercises: template.sortedExercises.compactMap { item in
-                        item.exercise.map { .init(exerciseId: $0.id.uuidString, sets: item.defaultSets) }
-                    }
-                )
-            },
-            draft: draft,
-            activeWorkout: activeWorkout.map { workout in
-                .init(name: workout.name, exercises: workout.sortedExercises.compactMap { $0.exercise?.name })
-            },
-            localTime: Self.localTimestamp()
-        )
-    }
-
-    private static let dayFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
-
     private static func localTimestamp() -> String {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime]
@@ -182,42 +168,17 @@ private struct ChatRequestBody: Encodable {
         let content: String
     }
 
-    struct LibraryExercise: Encodable {
-        let id: String
-        let name: String
-        let equipmentType: EquipmentType
-        let bodyPart: BodyPart
-        let lastPerformed: String?
-        let lastSets: [PlannedSet]
-    }
-
-    struct Template: Encodable {
-        struct Item: Encodable {
-            let exerciseId: String
-            let sets: Int
-        }
-
-        let id: String
-        let name: String
-        let exercises: [Item]
-    }
-
-    struct ActiveWorkout: Encodable {
-        let name: String
-        let exercises: [String]
-    }
-
     let messages: [Message]
-    let exercises: [LibraryExercise]
-    let templates: [Template]
+    let snapshot: ChatSnapshot
     let draft: WorkoutDraft?
-    let activeWorkout: ActiveWorkout?
+    let changes: [ChatChange]
     let localTime: String
 }
 
 private struct ChatResponseBody: Decodable {
     let reply: String
     let draft: WorkoutDraft?
+    let changes: [ChatChange]
 }
 
 private struct ServerError: Decodable {

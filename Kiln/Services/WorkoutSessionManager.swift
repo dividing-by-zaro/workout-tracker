@@ -199,14 +199,14 @@ final class WorkoutSessionManager {
 
     // MARK: - Start Workout from Chat Draft
 
-    func startWorkout(from draft: WorkoutDraft, templateId: UUID? = nil, context: ModelContext) throws {
+    func startWorkout(from draft: WorkoutDraft, templateId: UUID? = nil, refs: ChatRefTable, context: ModelContext) throws {
         guard activeWorkout == nil else { return }
         persistenceController.bind(context)
 
         let workout = Workout(name: draft.name, templateId: templateId)
         workout.notes = draft.notes
         context.insert(workout)
-        try WorkoutDraftService.insertExercises(from: draft, into: workout, in: context)
+        try WorkoutDraftService.insertExercises(from: draft, into: workout, refs: refs, in: context)
         try context.save()
 
         activeWorkout = workout
@@ -436,6 +436,29 @@ final class WorkoutSessionManager {
         updateLiveActivity(with: state)
         cacheCurrentState(using: state)
         rescheduleBackendTimerIfNeeded()
+    }
+
+    /// Brings the rest timer and Live Activity in line after chat edits to the active
+    /// workout. Ticking off one set starts the rest like a tap would; ticking off
+    /// several is catching up, so it doesn't.
+    func refreshAfterChatEdits(newlyCompleted: [WorkoutSet], context: ModelContext) {
+        persistenceController.bind(context)
+        cancelPendingLiveActivitySync()
+
+        let sets = activeWorkout?.exercises.flatMap(\.sets) ?? []
+        if let completedId = lastCompletedSetId,
+           !sets.contains(where: { $0.id == completedId && $0.isCompleted }) {
+            stopRestTimer(cancelBackend: true)
+        }
+        persistenceController.saveNow(using: context)
+        guard activeWorkout != nil else { return }
+
+        let completed = newlyCompleted.filter { set in sets.contains { $0.id == set.id } }
+        if completed.count == 1 {
+            applySetCompletion(buildCompletionTransition(for: completed[0]))
+        } else {
+            syncLiveActivityState()
+        }
     }
 
     // MARK: - Reset

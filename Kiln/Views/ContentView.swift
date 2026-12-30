@@ -4,6 +4,7 @@ import SwiftData
 struct ContentView: View {
     @Environment(WorkoutSessionManager.self) private var sessionManager
     @Environment(WorkoutSyncService.self) private var syncService
+    @Environment(WorkoutChatService.self) private var chat
     @Environment(\.modelContext) private var modelContext
     @State private var selectedTab = 0
 
@@ -15,6 +16,7 @@ struct ContentView: View {
     ]
 
     var body: some View {
+        @Bindable var chat = chat
         ZStack(alignment: .bottom) {
             Group {
                 switch selectedTab {
@@ -42,7 +44,7 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            KilnTabBar(selection: $selectedTab, tabs: tabs)
+            KilnTabBar(selection: $selectedTab, tabs: tabs, onChat: { chat.isPresented = true })
         }
         .tint(DesignSystem.Colors.brick2)
         .fullScreenCover(isPresented: Binding(
@@ -56,6 +58,12 @@ struct ContentView: View {
             } else {
                 Color.clear.onAppear { sessionManager.celebrationData = nil }
             }
+        }
+        .sheet(isPresented: $chat.isPresented, onDismiss: {
+            // The chat opens from any tab; take the user to the workout it changed.
+            if chat.didDismiss(), sessionManager.isWorkoutInProgress { selectedTab = 0 }
+        }) {
+            WorkoutChatView()
         }
         .onAppear {
             sessionManager.checkForInterruptedWorkout(context: modelContext)
@@ -84,6 +92,7 @@ private struct KilnTabBar: View {
 
     @Binding var selection: Int
     let tabs: [TabConfig]
+    let onChat: () -> Void
 
     var body: some View {
         HStack(spacing: 4) {
@@ -91,33 +100,15 @@ private struct KilnTabBar: View {
                 Button {
                     selection = tab.tag
                 } label: {
-                    VStack(spacing: 2) {
-                        Image(systemName: tab.icon)
-                            .font(.system(size: 18, weight: .regular))
-                            .foregroundStyle(
-                                selection == tab.tag
-                                    ? DesignSystem.Colors.brick2
-                                    : DesignSystem.Colors.ink3
-                            )
-                        Text(tab.label)
-                            .font(DesignSystem.Typography.sans(10, weight: .semibold))
-                            .foregroundStyle(
-                                selection == tab.tag
-                                    ? DesignSystem.Colors.brick2
-                                    : DesignSystem.Colors.ink3
-                            )
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .background {
-                        if selection == tab.tag {
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(DesignSystem.Colors.tabActiveBg)
-                        }
-                    }
+                    label(icon: tab.icon, text: tab.label, isSelected: selection == tab.tag)
                 }
                 .buttonStyle(.plain)
             }
+            // Opens over whichever tab is showing, so it never becomes the selection.
+            Button(action: onChat) {
+                label(icon: "text.bubble", text: "Chat", isSelected: false)
+            }
+            .buttonStyle(.plain)
         }
         .padding(6)
         .background(.ultraThinMaterial)
@@ -130,5 +121,24 @@ private struct KilnTabBar: View {
         .elevatedShadow()
         .padding(.horizontal, 14)
         .padding(.bottom, 18)
+    }
+    private func label(icon: String, text: String, isSelected: Bool) -> some View {
+        let color = isSelected ? DesignSystem.Colors.brick2 : DesignSystem.Colors.ink3
+        return VStack(spacing: 2) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .regular))
+            Text(text)
+                .font(DesignSystem.Typography.sans(10, weight: .semibold))
+        }
+        .foregroundStyle(color)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(DesignSystem.Colors.tabActiveBg)
+            }
+        }
+        .contentShape(Rectangle())
     }
 }

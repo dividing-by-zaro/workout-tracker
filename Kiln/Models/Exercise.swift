@@ -40,6 +40,24 @@ final class Exercise {
             )
     }
 
+    /// A new exercise whose internal type follows from its equipment.
+    static func make(
+        name: String,
+        equipmentType: EquipmentType,
+        bodyPart: BodyPart?,
+        restSeconds: Int?,
+        notes: String?
+    ) -> Exercise {
+        Exercise(
+            name: name,
+            exerciseType: equipmentType.tracksWeight ? .strength : (equipmentType == .repsOnly ? .bodyweight : .cardio),
+            defaultRestSeconds: restSeconds ?? 120,
+            bodyPart: bodyPart,
+            equipmentType: equipmentType,
+            notes: notes
+        )
+    }
+
     init(
         id: UUID = UUID(),
         name: String,

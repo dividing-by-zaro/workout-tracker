@@ -6,35 +6,25 @@ import Foundation
 struct WorkoutDraft: Codable, Equatable {
     enum Action: String, Codable {
         case start
-        case addToActive = "add_to_active"
         case log
         case template
-        case exercises
     }
 
     var action: Action
     var name: String
     var notes: String?
-    var templateId: String?
     /// Local wall-clock time as `yyyy-MM-dd'T'HH:mm`, only for `.log`.
     var performedAt: String?
     var durationMinutes: Int?
     var exercises: [DraftExercise]
 
     var performedDate: Date? {
-        performedAt.flatMap { Self.localTimeFormatter.date(from: $0) }
+        performedAt.flatMap(ChatDates.minute.date(from:))
     }
-
-    private static let localTimeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd'T'HH:mm"
-        return f
-    }()
 }
 
 struct DraftExercise: Codable, Equatable {
-    /// Nil when the exercise isn't in the library yet.
+    /// A `ChatRefTable` ref; nil when the exercise isn't in the library yet.
     var exerciseId: String?
     var name: String
     var equipmentType: EquipmentType
