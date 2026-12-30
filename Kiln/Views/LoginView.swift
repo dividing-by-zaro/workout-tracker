@@ -12,7 +12,7 @@ struct LoginView: View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
             Spacer()
 
-            ThemeStore.shared.theme.wordmark("Kiln", width: 260)
+            ThemeStore.shared.theme.wordmark("Kiln", width: 260, lineLimit: 1)
 
             Text("You're firing yourself in the kiln and becoming hard as a brick.")
                 .font(DesignSystem.Typography.sans(18, weight: .semibold))

@@ -10,7 +10,6 @@
 
 - Swift 5.9+ / SwiftUI / iOS 17+ (iPhone 13 target)
 - SwiftData (local persistence, autosave disabled, explicit save on every set)
-- Swift Charts (workouts-per-week bar chart)
 - ActivityKit + WidgetKit + AppIntents (Live Activity on lock screen)
 - App Groups (`group.app.izaro.kiln`) for shared UserDefaults (rest timer persistence + Live Activity cache)
 - Security framework (iOS Keychain for API key storage)
@@ -27,7 +26,7 @@
 - **LoginView**: Login screen with wordmark, API key text field and Connect button. Shown when no valid API key is stored.
 - **SwiftData @Model** objects bound directly to views via `@Bindable` and `@Query` — no classical ViewModel layer. `@Bindable` field edits funnel through `WorkoutSessionManager.handleSetValueChange(...)` which schedules a debounced save and syncs Live Activity state when the edited set is the current one.
 - **TabView** with `selection` binding and `.tag()` — 4 tabs: Workouts (0), History (1), Exercises (2), Profile (3), plus a Chat button that opens a sheet over the current tab. Supports deep link tab switching from Live Activity via `onOpenURL`.
-- **Exercise History Browser**: `ExerciseListView` shows all exercises alphabetically via `@Query(sort: \Exercise.name)` with `.searchable()` filtering. `ExerciseHistoryView` queries all finished workouts and filters in-memory by `exercise.id` (UUID) to find matching `WorkoutExercise` entries — avoids SwiftData `#Predicate` limitations with relationship traversal. Displays workout session cards with equipment-type-aware set formatting (mirrors `WorkoutDetailView.setDetailLabel` logic).
+- **Exercise History Browser**: `ExerciseListView` shows all exercises alphabetically via `@Query(sort: \Exercise.name)` with `.searchable()` filtering. `ExerciseHistoryView` queries all finished workouts and filters in-memory by `exercise.id` (UUID) to find matching `WorkoutExercise` entries — avoids SwiftData `#Predicate` limitations with relationship traversal. Sets are written by `SetChip` (`Kiln/Models/SetChip+Sets.swift`), shared with workout detail and chat; `EquipmentType.progressValue` picks what the progress graph shows (heaviest, farthest, longest, most reps). `ExerciseListView` counts usage once into `@State`, because it reads every logged set.
 - **Rest timer**: inline below completed set (auto-hides when done), `Date` end-time in UserDefaults + wall-clock-derived foreground countdown; `lastCompletedSetId` on `WorkoutSessionManager` tracks placement. Display timer uses `RunLoop.common` mode so countdown updates during scroll. Local notification via `UNUserNotificationCenter` guarantees alert fires even when app is killed/backgrounded. **Skips on last set of an exercise** — both in-app (`completeSet`) and lock screen (`completeCurrentSetFromIntent`) paths check if all sets in the exercise are now completed and bypass timer/notification/backend scheduling if so.
 - **NotificationService**: `@MainActor @Observable` class conforming to `UNUserNotificationCenterDelegate`. Schedules `UNTimeIntervalNotificationTrigger` with the user-selected alert sound on set completion; cancels on skip/finish/discard. Foreground delegate (`willPresent`) returns `[.sound]` so the notification plays its custom sound in foreground too (banner suppressed, user is already looking at the active workout UI). This single code path handles sound across foreground, background, and locked states — Live Activity updates on timer expiry carry no `AlertConfiguration`. Permission requested on app launch.
 - **AlertSoundService**: `@MainActor @Observable` class managing alert sound preference. Persists selection in UserDefaults key `selectedAlertSound`. Bundles 5 CAF files in `Kiln/Resources/`: `alert_tone.caf` (Default), `Spark.caf`, `Ember.caf`, `Kindle.caf`, `Blaze.caf`. Exposes `preview(_:)` for tap-to-hear in ProfileView picker. `NotificationService.scheduleRestTimer()` reads the user default and builds `UNNotificationSound(named:)` with the selected filename, falling back to `alert_tone.caf` if missing.
@@ -66,17 +65,16 @@ Kiln/
 ├── Views/
 │   ├── LoginView.swift             # API key login screen (shown when unauthenticated)
 │   ├── ContentView.swift          # 4-tab TabView with conditional Workout tab
-│   ├── DetailedSetLabelView.swift # App-only set label UI (must stay out of Shared/)
 │   ├── NotesSection.swift         # Reusable inline notes display + NotesEditorSheet (TextEditor sheet)
 │   ├── Exercises/                 # ExerciseListView, ExerciseHistoryView
 │   ├── Workout/                   # StartWorkoutView, ActiveWorkoutView, SetRowView,
-│   │                              #   ExerciseCardView, TemplateDetailSheet, RestTimerView,
+│   │                              #   ExerciseCardView, RestTimerView,
 │   │                              #   ExercisePickerView, ExerciseReorderView, SwipeToDelete,
 │   │                              #   NumericKeyboardView, CustomInputTextField, CelebrationView
 │   ├── Templates/                 # TemplateEditorView, TemplateExerciseRow
-│   ├── History/                   # HistoryListView, WorkoutCardView, WorkoutDetailView,
+│   ├── History/                   # HistoryListView, WorkoutDetailView,
 │   │                              #   WorkoutEditView
-│   └── Profile/                   # ProfileView, WorkoutsPerWeekChart
+│   └── Profile/                   # ProfileView, Charts/ChartConfigEditorView
 ├── Services/                      # WorkoutSessionManager, RestTimerService, LiveActivityService,
 │                                  #   LiveActivityCache, NotificationService, AlertSoundService,
 │                                  #   TimerBackendService, CSVImportService, PreFillService,
@@ -84,7 +82,7 @@ Kiln/
 ├── Shared/                        # ThemeTokens, WorkoutActivityAttributes, WorkoutLiveActivityIntents (shared with widget)
 ├── Intents/                       # WorkoutLiveActivityIntents+App (perform() bodies)
 ├── Assets.xcassets/               # App icon, body part icons, melt_* photos and grain, LaunchBackground
-├── Theme/                         # AppTheme (protocol, ThemeStore, part models), Melt/ (MeltTheme, MeltScreens, GooText)
+├── Theme/                         # AppTheme (protocol, ThemeStore, part models), Melt/ (MeltTheme, MeltShapes, GooText, one file per screen group)
 └── Design/                        # DesignSystem (theme-backed colors, type, radii; spacing; shared styles)
 
 timer-backend/
@@ -132,10 +130,10 @@ KilnWidgets/
 - Body part + equipment type are pre-enriched in the CSV — no runtime inference needed for imported data
 - **Theming** has three layers, so a new theme (e.g. "Collage") can look completely different without touching screens:
   1. **Tokens** (`Kiln/Shared/ThemeTokens.swift`): `ThemeID`, `ThemePalette`, `ThemeFonts`. Compiled into the app and the widget. The selected `ThemeID` is stored in App Group UserDefaults (`theme`).
-  2. **Theme parts** (`Kiln/Theme/AppTheme.swift`): protocol `AppTheme` draws what differs in shape: background, tab bar, wordmark, Workouts screen, set row colors and connectors, rest timer, finish screen, profile header, weekly chart. Parts get plain models with closures, never services or SwiftData objects.
+  2. **Theme parts** (`Kiln/Theme/AppTheme.swift`): protocol `AppTheme` draws what differs in shape: background, tab bar, wordmark, set chains, set row colors and connectors, rest timer, chat bubbles and input, and the whole Workouts, History, workout detail, Exercises, exercise detail, Profile and finish screens. A screen with accent-colored content behind the tab bar says so with `.tabBarOnAccent(_:)`. Parts get plain models with closures, never services or SwiftData objects.
   3. **Screens**: own data and logic, use `DesignSystem.*` and `ThemeStore.shared.theme`, and never check which theme is active.
   To add a theme: add a `ThemeID` case and its tokens, conform a type in `Kiln/Theme/<Name>/`, return it from `ThemeID.theme`. `KilnTests/ThemeTests` checks fonts and contrast for every theme. There is no theme picker yet.
-- **Melt** (the only theme): charcoal and one bone color, dark mode, Inter Tight, grainy photos (`melt_*` assets, chosen by `WorkoutKind`). `GooText` melts Young Serif / Caprasimo outlines with a Canvas blur + alpha threshold; finished sets join through `MeltNeck`. No Canvas filters in the widget. Copy is sentence case, without brick metaphors.
+- **Melt** (the only theme): charcoal and one bone color, dark mode, Inter Tight, grainy photos (`melt_*` assets, chosen by `WorkoutKind`). `GooText` melts Young Serif / Caprasimo outlines with a Canvas blur + alpha threshold; finished sets join through `MeltNeck`; everything else that fuses (set chains, calendar days, exercise spine, chat input) uses `Path.neck` in `MeltShapes.swift`. Graphs are `MeltHill`s, scaled from zero, hold and drag to read values. `MeltGround` pairs a fill with its readable text colors. No Canvas filters in the widget. Copy is sentence case, without brick metaphors.
 - **Fonts**: `Kiln/Resources/Fonts` (OFL, licences alongside), listed in `UIAppFonts` of both targets in `project.yml`.
 - **Text contrast**: every text color pair must meet WCAG AA (4.5:1) on every surface it can sit on, checked by `ThemeTests`. Use solid tokens (`ink2`/`ink3`) for de-emphasis rather than `.opacity()` on text; placeholders get an explicit `ink3` color.
 - Light or dark is set by the theme (`AppTheme.colorScheme`), applied in `KilnApp`. `LaunchBackground` colors the launch screen.

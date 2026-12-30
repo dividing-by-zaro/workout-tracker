@@ -9,7 +9,12 @@ struct ProfileView: View {
     @Environment(WorkoutSyncService.self) private var syncService
     @Environment(AlertSoundService.self) private var alertSoundService
 
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \ProfileChartConfig.sortOrder) private var graphConfigs: [ProfileChartConfig]
+
     @State private var showLogoutConfirmation = false
+    @State private var showingNewGraph = false
+    @State private var editingGraph: ProfileChartConfig?
 
     // MARK: - Derived
 
@@ -20,34 +25,48 @@ struct ProfileView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: DesignSystem.Spacing.lg) {
-                ThemeStore.shared.theme.profileHeader(ProfileHeaderModel(
-                    name: authService.userName ?? "User",
-                    workoutCount: completedWorkouts.count,
-                    setCount: setCount
+        ThemeStore.shared.theme.profileScreen(ProfileScreenModel(
+            name: authService.userName ?? "User",
+            workoutCount: completedWorkouts.count,
+            setCount: setCount,
+            weeks: weeks,
+            graphs: graphConfigs.map(graph),
+            newGraph: { showingNewGraph = true },
+            sounds: AlertSound.allCases.map { sound in
+                .init(id: sound.id, name: sound.displayName, isSelected: alertSoundService.selected == sound) {
+                    alertSoundService.selected = sound
+                    alertSoundService.preview(sound)
+                }
+            },
+            syncStatus: syncStatus,
+            logOut: { showLogoutConfirmation = true }
+        ))
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showingNewGraph) {
+            ChartConfigEditorView(mode: .create) { exerciseId, exerciseName, metric, range, customStart, customEnd in
+                modelContext.insert(ProfileChartConfig(
+                    sortOrder: (graphConfigs.map(\.sortOrder).max() ?? -1) + 1,
+                    exerciseId: exerciseId,
+                    exerciseName: exerciseName,
+                    metric: metric,
+                    range: range,
+                    customStart: customStart,
+                    customEnd: customEnd
                 ))
-
-                WorkoutsPerWeekChart(workouts: completedWorkouts)
-                    .padding(.horizontal, DesignSystem.Spacing.page + 4)
-
-                // Customizable per-exercise graphs
-                ProfileChartsSection(workouts: completedWorkouts)
-
-                // Alert sound picker
-                alertSoundCard
-                    .padding(.horizontal, DesignSystem.Spacing.page)
-
-                // Sync status & log out
-                syncAndLogoutCard
-                    .padding(.horizontal, DesignSystem.Spacing.page)
-
-                Color.clear.frame(height: DesignSystem.Spacing.tabBarClearance)
+                try? modelContext.save()
             }
         }
-        .ignoresSafeArea(edges: .top)
-        .screenBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .sheet(item: $editingGraph) { config in
+            ChartConfigEditorView(mode: .edit(config)) { exerciseId, exerciseName, metric, range, customStart, customEnd in
+                config.exerciseId = exerciseId
+                config.exerciseName = exerciseName
+                config.metric = metric
+                config.range = range
+                config.customStart = customStart
+                config.customEnd = customEnd
+                try? modelContext.save()
+            }
+        }
         .onAppear {
             syncService.totalCompletedCount = completedWorkouts.count
         }
@@ -68,110 +87,53 @@ struct ProfileView: View {
         }
     }
 
-    // MARK: - Alert sound card
+    // MARK: - Model
 
-    private var alertSoundCard: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: DesignSystem.Spacing.sm) {
-                Image(systemName: "speaker.wave.2")
-                    .font(.system(size: 14))
-                    .foregroundStyle(DesignSystem.Colors.ink3)
-                Text("Rest Timer Sound")
-                    .font(DesignSystem.Typography.sans(16, weight: .semibold))
-                    .foregroundStyle(DesignSystem.Colors.ink)
-                Spacer()
-            }
-            .padding(20)
-
-            Divider().overlay(DesignSystem.Colors.surfaceStrong)
-
-            ForEach(Array(AlertSound.allCases.enumerated()), id: \.element.id) { index, sound in
-                Button {
-                    alertSoundService.selected = sound
-                    alertSoundService.preview(sound)
-                } label: {
-                    HStack(spacing: DesignSystem.Spacing.sm) {
-                        let selected = alertSoundService.selected == sound
-                        Circle()
-                            .strokeBorder(
-                                selected ? DesignSystem.Colors.accent : DesignSystem.Colors.ink3,
-                                lineWidth: selected ? 5 : 1.5
-                            )
-                            .frame(width: 18, height: 18)
-                        Text(sound.displayName)
-                            .font(DesignSystem.Typography.sans(16, weight: .medium))
-                            .foregroundStyle(DesignSystem.Colors.ink)
-                        Spacer()
-                        Image(systemName: "play.circle")
-                            .font(.system(size: 16))
-                            .foregroundStyle(DesignSystem.Colors.ink3)
-                    }
-                    .padding(.horizontal, DesignSystem.Spacing.page)
-                    .padding(.vertical, 12)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                if index < AlertSound.allCases.count - 1 {
-                    Divider().overlay(DesignSystem.Colors.surfaceStrong)
-                        .padding(.leading, 20)
-                }
-            }
-            .padding(.vertical, DesignSystem.Spacing.xs)
-        }
-        .card()
+    private var syncStatus: String {
+        if syncService.isSyncing { return "Backing up workouts" }
+        let pending = syncService.pendingCount
+        if pending == 0 { return "All workouts backed up" }
+        return "\(pending) workout\(pending == 1 ? "" : "s") not backed up yet"
     }
 
-    // MARK: - Sync + Logout
-
-    private var syncAndLogoutCard: some View {
-        VStack(spacing: 0) {
-            // Sync status row
-            HStack(spacing: DesignSystem.Spacing.sm) {
-                if syncService.isSyncing {
-                    ProgressView()
-                        .tint(DesignSystem.Colors.ink3)
-                    Text("Syncing workouts...")
-                        .font(DesignSystem.Typography.sans(16, weight: .medium))
-                        .foregroundStyle(DesignSystem.Colors.ink2)
-                } else if syncService.pendingCount == 0 {
-                    Image(systemName: "checkmark.icloud")
-                        .font(.system(size: 16))
-                        .foregroundStyle(DesignSystem.Colors.accent)
-                    Text("All workouts backed up")
-                        .font(DesignSystem.Typography.sans(16, weight: .medium))
-                        .foregroundStyle(DesignSystem.Colors.ink2)
-                } else {
-                    Image(systemName: "icloud.and.arrow.up")
-                        .font(.system(size: 16))
-                        .foregroundStyle(DesignSystem.Colors.ink3)
-                    Text("\(syncService.pendingCount) workout\(syncService.pendingCount == 1 ? "" : "s") pending sync")
-                        .font(DesignSystem.Typography.sans(16, weight: .medium))
-                        .foregroundStyle(DesignSystem.Colors.ink2)
-                }
-                Spacer()
-            }
-            .padding(20)
-
-            Divider().overlay(DesignSystem.Colors.surfaceStrong)
-
-            // Log out row
-            Button {
-                showLogoutConfirmation = true
-            } label: {
-                HStack(spacing: DesignSystem.Spacing.sm) {
-                    Image(systemName: "rectangle.portrait.and.arrow.right")
-                        .font(.system(size: 16))
-                        .foregroundStyle(DesignSystem.Colors.danger)
-                    Text("Log Out")
-                        .font(DesignSystem.Typography.sans(16, weight: .semibold))
-                        .foregroundStyle(DesignSystem.Colors.danger)
-                    Spacer()
-                }
-                .padding(20)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+    private var weeks: [WeekCount] {
+        let calendar = Calendar.current
+        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: .now)?.start else { return [] }
+        let completions = completedWorkouts.compactMap(\.completedAt)
+        return (0..<8).reversed().compactMap { weeksAgo in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: -weeksAgo, to: thisWeek),
+                  let end = calendar.date(byAdding: .weekOfYear, value: 1, to: start) else { return nil }
+            return WeekCount(
+                id: start,
+                label: start.formatted(.dateTime.month(.abbreviated).day()),
+                count: completions.filter { $0 >= start && $0 < end }.count
+            )
         }
-        .card()
+    }
+
+    private func graph(_ config: ProfileChartConfig) -> ProfileScreenModel.Graph {
+        ProfileScreenModel.Graph(
+            id: config.id,
+            exerciseName: config.exerciseName,
+            metric: config.metric.displayName,
+            unit: config.metric.shortUnit,
+            points: ChartDataService.series(for: config, workouts: completedWorkouts),
+            ranges: ChartRange.allCases.map { range in
+                .init(id: range.displayName, isSelected: config.range == range) {
+                    // A custom range needs dates first.
+                    if range == .custom, config.customStart == nil || config.customEnd == nil {
+                        editingGraph = config
+                        return
+                    }
+                    config.range = range
+                    try? modelContext.save()
+                }
+            },
+            edit: { editingGraph = config },
+            delete: {
+                modelContext.delete(config)
+                try? modelContext.save()
+            }
+        )
     }
 }

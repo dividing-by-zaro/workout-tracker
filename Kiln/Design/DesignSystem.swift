@@ -47,7 +47,6 @@ enum DesignSystem {
             UIFont(name: fonts.bold, size: size) ?? .boldSystemFont(ofSize: size)
         }
 
-        static var screenTitle: Font { display(44) }
         static var exerciseTitle: Font { display(38) }
         static var heading: Font { display(24) }
         static var body: Font { sans(16) }
@@ -109,24 +108,6 @@ extension View {
 
     func themedRows() -> some View {
         listRowBackground(DesignSystem.Colors.surface)
-    }
-}
-
-/// Large heading of a tab.
-struct ScreenTitle: View {
-    let text: String
-
-    init(_ text: String) { self.text = text }
-
-    var body: some View {
-        Text(text)
-            .font(DesignSystem.Typography.screenTitle)
-            .tracking(-2)
-            .foregroundStyle(DesignSystem.Colors.ink)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.horizontal, DesignSystem.Spacing.page + 4)
-            .padding(.top, DesignSystem.Spacing.md)
-            .padding(.bottom, DesignSystem.Spacing.md)
     }
 }
 

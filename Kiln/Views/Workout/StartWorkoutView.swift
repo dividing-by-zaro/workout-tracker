@@ -9,7 +9,6 @@ struct StartWorkoutView: View {
     @Query(filter: #Predicate<Workout> { !$0.isInProgress }) private var completedWorkouts: [Workout]
     @State private var showTemplateEditor = false
     @State private var editingTemplate: WorkoutTemplate?
-    @State private var detailTemplate: WorkoutTemplate?
 
     var body: some View {
         ThemeStore.shared.theme.workoutsScreen(WorkoutsScreenModel(
@@ -23,16 +22,6 @@ struct StartWorkoutView: View {
         .sheet(item: $editingTemplate) { template in
             TemplateEditorView(existingTemplate: template)
         }
-        .sheet(item: $detailTemplate) { template in
-            TemplateDetailSheet(
-                template: template,
-                summary: model(template).summary,
-                timesCompleted: WorkoutHistoryService.templateSummary(for: template.name, in: completedWorkouts).workoutCount,
-                onStart: { start(template) }
-            )
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
-        }
     }
 
     private func model(_ template: WorkoutTemplate) -> WorkoutsScreenModel.Template {
@@ -44,11 +33,10 @@ struct StartWorkoutView: View {
             id: template.id,
             name: template.name,
             kind: WorkoutKind(exercises: template.exercises.compactMap(\.exercise)),
-            exerciseCount: template.exercises.count,
+            exercises: template.sortedExercises.compactMap(\.exercise?.name),
             averageDuration: WorkoutHistoryService.templateSummary(for: template.name, in: completedWorkouts).averageDuration,
             lastDone: lastCompletedAt.map(relativeUsageLabel),
             start: { start(template) },
-            showDetails: { detailTemplate = template },
             edit: { editingTemplate = template },
             delete: {
                 modelContext.delete(template)

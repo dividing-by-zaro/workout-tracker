@@ -13,68 +13,65 @@ struct WorkoutChatView: View {
 
     private static let bottomID = "bottom"
 
-    private var examples: [String] {
-        if sessionManager.isWorkoutInProgress {
-            return [
-                "Done, got 8 reps",
-                "Drop the rest of my sets by 10 lb",
-                "Add 3 sets of 12 lateral raises at 15"
-            ]
+    /// Messages in a row from the same side, so the theme can join them.
+    private var messageGroups: [[WorkoutChatMessage]] {
+        chat.messages.reduce(into: []) { groups, message in
+            if groups.last?.last?.role == message.role {
+                groups[groups.count - 1].append(message)
+            } else {
+                groups.append([message])
+            }
         }
-        return [
-            "Bench 3x10 at 135, then dumbbell rows 3x12 at 50",
-            "Same as my last workout, but 5 lb heavier",
-            "Yesterday at 7am I ran 3 miles in 30 minutes",
-            "Add pull ups to one of my templates"
-        ]
     }
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.card) {
-                        if chat.messages.isEmpty {
-                            emptyState
-                        }
-                        ForEach(chat.messages) { message in
-                            bubble(for: message)
-                        }
-                        if chat.isSending {
-                            HStack(spacing: DesignSystem.Spacing.sm) {
-                                ProgressView()
-                                Text("Working on it…")
-                                    .font(DesignSystem.Typography.body)
-                                    .foregroundStyle(DesignSystem.Colors.ink2)
+            GeometryReader { geometry in
+                let width = geometry.size.width - DesignSystem.Spacing.page * 2
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            if chat.messages.isEmpty {
+                                emptyState(width: width)
+                                    .frame(minHeight: geometry.size.height - 70, alignment: .top)
                             }
+                            ForEach(messageGroups, id: \.first?.id) { group in
+                                messages(group)
+                            }
+                            if chat.isSending {
+                                HStack(spacing: DesignSystem.Spacing.sm) {
+                                    ProgressView()
+                                    Text("Working on it…")
+                                        .font(DesignSystem.Typography.body)
+                                        .foregroundStyle(DesignSystem.Colors.ink2)
+                                }
+                            }
+                            if let error = chat.errorMessage {
+                                errorRow(error)
+                            }
+                            if !chat.changes.isEmpty {
+                                ChatChangesCard(changes: chat.changes)
+                            }
+                            if let draft = chat.draft {
+                                WorkoutDraftCard(draft: draft, width: width)
+                            }
+                            if chat.hasPending, !chat.isSending {
+                                actions
+                            }
+                            Color.clear.frame(height: 1).id(Self.bottomID)
                         }
-                        if let error = chat.errorMessage {
-                            errorRow(error)
-                        }
-                        if !chat.changes.isEmpty {
-                            ChatChangesCard(changes: chat.changes)
-                        }
-                        if let draft = chat.draft {
-                            WorkoutDraftCard(draft: draft)
-                        }
-                        if chat.hasPending, !chat.isSending {
-                            actions
-                        }
-                        Color.clear.frame(height: 1).id(Self.bottomID)
+                        .padding(DesignSystem.Spacing.page)
                     }
-                    .padding(DesignSystem.Spacing.page)
+                    .scrollDismissesKeyboard(.interactively)
+                    .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+                    .onChange(of: chat.messages) { scrollToBottom(proxy) }
+                    .onChange(of: chat.isSending) { scrollToBottom(proxy) }
                 }
-                .scrollDismissesKeyboard(.interactively)
-                .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
-                .onChange(of: chat.messages) { scrollToBottom(proxy) }
-                .onChange(of: chat.isSending) { scrollToBottom(proxy) }
             }
             .safeAreaInset(edge: .bottom) { inputBar }
             .screenBackground()
             .navigationTitle("Chat")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(DesignSystem.Colors.background, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { chat.dismiss() }
@@ -98,62 +95,49 @@ struct WorkoutChatView: View {
                 Text(chat.applyError ?? "")
             }
             .onAppear {
-                if chat.messages.isEmpty { isInputFocused = true }
+                // Mid-workout it's for something quick. Otherwise let the user read what it does.
+                if chat.messages.isEmpty, sessionManager.isWorkoutInProgress { isInputFocused = true }
             }
         }
     }
 
     // MARK: - Conversation
 
-    private var emptyState: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-            Text("Tell me what you're doing, what you did, or what to change. I can do anything you can do in Kiln, and nothing changes until you tap to apply it.")
-                .font(DesignSystem.Typography.body)
+    private func emptyState(width: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 24) {
+            ThemeStore.shared.theme.wordmark("What's the plan?", width: width - 4, lineLimit: 3)
+                .padding(.top, isInputFocused ? 0 : 40)
+            if !isInputFocused { Spacer(minLength: 0) }
+            Text("Start, log or change anything. Nothing happens until you tap to apply it.")
+                .font(DesignSystem.Typography.sans(19, weight: .semibold))
                 .foregroundStyle(DesignSystem.Colors.ink2)
-                .padding(.bottom, DesignSystem.Spacing.xs)
-            ForEach(examples, id: \.self) { example in
-                Button {
-                    input = example
-                    isInputFocused = true
-                } label: {
-                    Text(example)
-                        .font(DesignSystem.Typography.body)
-                        .foregroundStyle(DesignSystem.Colors.ink)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 14)
-                        .chatCard()
-                }
-                .buttonStyle(.plain)
-            }
+                .padding(.horizontal, 4)
         }
     }
 
     @ViewBuilder
-    private func bubble(for message: WorkoutChatMessage) -> some View {
-        if message.role == .event {
-            Text(message.text)
-                .font(DesignSystem.Typography.caption)
-                .foregroundStyle(DesignSystem.Colors.ink2)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-        } else {
-            spokenBubble(message.text, isUser: message.role == .user)
+    private func messages(_ group: [WorkoutChatMessage]) -> some View {
+        switch group.first?.role {
+        case .user:
+            ThemeStore.shared.theme.chatBubbles(group.map(\.text))
+        case .event:
+            ForEach(group) { message in
+                Text(message.text)
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundStyle(DesignSystem.Colors.ink3)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
+        default:
+            ForEach(group) { message in
+                Text(message.text)
+                    .font(DesignSystem.Typography.sans(19, weight: .semibold))
+                    .tracking(-0.4)
+                    .foregroundStyle(DesignSystem.Colors.ink)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, 4)
+            }
         }
-    }
-
-    private func spokenBubble(_ text: String, isUser: Bool) -> some View {
-        Text(text)
-            .font(DesignSystem.Typography.body)
-            .foregroundStyle(isUser ? DesignSystem.Colors.onAccent : DesignSystem.Colors.ink)
-            .textSelection(.enabled)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
-            .background(isUser ? DesignSystem.Colors.accent : DesignSystem.Colors.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .padding(isUser ? .leading : .trailing, DesignSystem.Spacing.xxl)
-            .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
     }
 
     private func errorRow(_ error: String) -> some View {
@@ -168,38 +152,18 @@ struct WorkoutChatView: View {
             .font(DesignSystem.Typography.button)
             .foregroundStyle(DesignSystem.Colors.accent)
         }
-        .padding(12)
-        .chatCard()
+        .padding(.horizontal, 4)
     }
 
     private var inputBar: some View {
-        HStack(alignment: .bottom, spacing: DesignSystem.Spacing.sm) {
-            TextField(
-                "Message",
-                text: $input,
-                prompt: Text(chat.hasPending ? "Change something" : "What do you want to do?")
-                    .foregroundStyle(DesignSystem.Colors.ink3),
-                axis: .vertical
-            )
-            .lineLimit(1...6)
-            .font(DesignSystem.Typography.sans(16))
-            .foregroundStyle(DesignSystem.Colors.ink)
-            .focused($isInputFocused)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .chatCard()
-
-            Button(action: send) {
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(canSend ? DesignSystem.Colors.onAccent : DesignSystem.Colors.ink3)
-                    .frame(width: 44, height: 44)
-                    .background(canSend ? DesignSystem.Colors.accent : DesignSystem.Colors.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button, style: .continuous))
-            }
-            .disabled(!canSend)
-            .accessibilityLabel("Send")
-        }
+        ThemeStore.shared.theme.chatInput(ChatInputModel(
+            text: $input,
+            focus: $isInputFocused,
+            prompt: chat.hasPending ? "Change something" : "What do you want to do?",
+            isSecondary: chat.hasPending,
+            canSend: canSend,
+            send: send
+        ))
         .padding(.horizontal, DesignSystem.Spacing.page)
         .padding(.vertical, 10)
         .background(DesignSystem.Colors.background)
@@ -238,10 +202,14 @@ struct WorkoutChatView: View {
         VStack(spacing: DesignSystem.Spacing.sm) {
             Button(applyTitle) { apply(asTemplate: false) }
                 .buttonStyle(.primary)
-            if let draft = chat.draft, draft.action != .template, chat.changes.isEmpty {
-                secondaryButton("Save as template") { apply(asTemplate: true) }
+            HStack(spacing: 0) {
+                if let draft = chat.draft, draft.action != .template, chat.changes.isEmpty {
+                    secondaryButton("Save as template", color: DesignSystem.Colors.ink) { apply(asTemplate: true) }
+                }
+                secondaryButton("Cancel", color: DesignSystem.Colors.ink3) {
+                    chat.clearPending(note: "Cancelled. Nothing was changed.")
+                }
             }
-            secondaryButton("Cancel") { chat.clearPending(note: "Cancelled. Nothing was changed.") }
         }
     }
 
@@ -266,14 +234,13 @@ struct WorkoutChatView: View {
         }
     }
 
-    private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+    private func secondaryButton(_ title: String, color: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(DesignSystem.Typography.buttonLarge)
-                .foregroundStyle(DesignSystem.Colors.accent)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .chatCard()
+                .font(DesignSystem.Typography.sans(17, weight: .bold))
+                .foregroundStyle(color)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -389,7 +356,8 @@ struct ChatChangesCard: View {
                         .frame(width: 16)
                         .accessibilityHidden(true)
                     Text(change.summary)
-                        .font(DesignSystem.Typography.sans(16))
+                        .font(DesignSystem.Typography.sans(20, weight: .bold))
+                        .tracking(-0.6)
                         .foregroundStyle(DesignSystem.Colors.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -401,8 +369,7 @@ struct ChatChangesCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .chatCard(cornerRadius: DesignSystem.CornerRadius.card)
+        .padding(.horizontal, 4)
     }
 }
 
@@ -410,6 +377,7 @@ struct ChatChangesCard: View {
 
 struct WorkoutDraftCard: View {
     let draft: WorkoutDraft
+    let width: CGFloat
 
     private var subtitle: String {
         let sets = draft.exercises.reduce(0) { $0 + $1.sets.count }
@@ -423,60 +391,45 @@ struct WorkoutDraftCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(draft.name)
-                    .font(DesignSystem.Typography.heading)
-                    .foregroundStyle(DesignSystem.Colors.ink)
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 12) {
+                ThemeStore.shared.theme.wordmark(draft.name, width: width - 30, lineLimit: 2)
                 Text(subtitle)
-                    .font(DesignSystem.Typography.caption)
+                    .font(DesignSystem.Typography.bodyBold)
                     .foregroundStyle(DesignSystem.Colors.ink3)
+                    .padding(.horizontal, 4)
                 if let notes = draft.notes, !notes.isEmpty {
                     Text(notes)
                         .font(DesignSystem.Typography.body)
                         .foregroundStyle(DesignSystem.Colors.ink2)
-                        .padding(.top, 3)
+                        .padding(.horizontal, 4)
                 }
             }
-
             ForEach(Array(draft.exercises.enumerated()), id: \.offset) { _, exercise in
-                HStack(alignment: .top, spacing: 10) {
-                    Image(exercise.bodyPart.iconAsset)
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(DesignSystem.Colors.ink3)
-                        .frame(width: 22, height: 22)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(exercise.name)
-                                .font(DesignSystem.Typography.sans(16, weight: .semibold))
-                                .foregroundStyle(DesignSystem.Colors.ink)
-                            if exercise.isNew {
-                                Text("New")
-                                    .font(DesignSystem.Typography.caption)
-                                    .foregroundStyle(DesignSystem.Colors.accent)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 1)
-                                    .overlay(Capsule().stroke(DesignSystem.Colors.accent, lineWidth: 1))
-                            }
-                        }
-                        Text(exercise.equipmentType.displayName)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(exercise.name)
+                            .font(DesignSystem.Typography.sans(20, weight: .bold))
+                            .tracking(-0.6)
+                            .foregroundStyle(DesignSystem.Colors.ink)
+                        Text(exercise.isNew ? "New, \(exercise.equipmentType.displayName)" : exercise.equipmentType.displayName)
                             .font(DesignSystem.Typography.caption)
                             .foregroundStyle(DesignSystem.Colors.ink3)
-                        ForEach(Array(exercise.sets.summaryLines.enumerated()), id: \.offset) { _, line in
-                            Text(line)
-                                .font(DesignSystem.Typography.number(15))
-                                .foregroundStyle(DesignSystem.Colors.ink2)
-                        }
+                    }
+                    .padding(.horizontal, 4)
+                    if exercise.sets.contains(where: { $0 != PlannedSet() }) {
+                        ThemeStore.shared.theme.setChain(Array(exercise.sets, type: exercise.equipmentType), width: width)
+                    } else if !exercise.sets.isEmpty {
+                        Text("\(exercise.sets.count) set\(exercise.sets.count == 1 ? "" : "s"), fill in as you go")
+                            .font(DesignSystem.Typography.body)
+                            .foregroundStyle(DesignSystem.Colors.ink2)
+                            .padding(.horizontal, 4)
                     }
                 }
                 .accessibilityElement(children: .combine)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .chatCard(cornerRadius: DesignSystem.CornerRadius.card)
     }
 }
 
@@ -500,14 +453,8 @@ struct WorkoutChatButton: View {
             }
             .padding(.horizontal, 20)
             .frame(height: 50)
-            .chatCard(cornerRadius: DesignSystem.CornerRadius.button)
+            .card(cornerRadius: DesignSystem.CornerRadius.button)
         }
         .buttonStyle(.plain)
-    }
-}
-
-private extension View {
-    func chatCard(cornerRadius: CGFloat = 22) -> some View {
-        card(cornerRadius: cornerRadius)
     }
 }

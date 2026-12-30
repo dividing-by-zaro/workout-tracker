@@ -11,6 +11,7 @@ struct ExerciseHistoryView: View {
     @Query(sort: \WorkoutTemplate.name) private var templates: [WorkoutTemplate]
     @Query private var charts: [ProfileChartConfig]
     @State private var showingRename = false
+    @State private var showingNote = false
     @State private var showingDeleteOptions = false
     @State private var showingMerge = false
     @State private var operationError: String?
@@ -24,28 +25,10 @@ struct ExerciseHistoryView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                noteHeader
-
-                if finishedSessions.isEmpty {
-                    emptyState
-                } else {
-                    LazyVStack(spacing: 12) {
-                        ForEach(finishedSessions) { session in
-                            sessionCard(session.workout, session.workoutExercise)
-                        }
-                    }
-                    .padding(.horizontal, DesignSystem.Spacing.page)
-                }
-
-                Color.clear.frame(height: DesignSystem.Spacing.tabBarClearance)
-            }
-            .padding(.vertical, 16)
-        }
-        .screenBackground()
-        .navigationTitle(exercise.name)
+        ThemeStore.shared.theme.exerciseScreen(model)
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -60,9 +43,15 @@ struct ExerciseHistoryView: View {
                         Label("Delete", systemImage: "trash")
                     }
                 } label: {
-                    Image(systemName: "ellipsis.circle")
+                    Image(systemName: "ellipsis").fontWeight(.bold)
                 }
                 .accessibilityLabel("Exercise actions")
+            }
+        }
+        .sheet(isPresented: $showingNote) {
+            NotesEditorSheet(title: "Exercise note", notes: $exercise.notes) {
+                try? modelContext.save()
+                sessionManager.syncService?.syncExerciseMetadataChange(for: exercise, in: modelContext)
             }
         }
         .sheet(isPresented: $showingRename) {
@@ -114,77 +103,32 @@ struct ExerciseHistoryView: View {
         }
     }
 
-    // MARK: - Note header
+    // MARK: - Model
 
-    private var noteHeader: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("\(exercise.resolvedEquipmentType.displayName), logged \(finishedSessions.count) time\(finishedSessions.count == 1 ? "" : "s")")
-                .font(DesignSystem.Typography.bodyBold)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-
-            NotesSection(
-                title: "Exercise Note",
-                placeholder: "A note for this exercise\u{2026}",
-                notes: $exercise.notes,
-                onSave: {
-                    try? modelContext.save()
-                    sessionManager.syncService?.syncExerciseMetadataChange(
-                        for: exercise, in: modelContext
-                    )
+    private var model: ExerciseScreenModel {
+        let type = exercise.resolvedEquipmentType
+        let sessions = finishedSessions
+        let note = exercise.notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return ExerciseScreenModel(
+            name: exercise.name,
+            summary: "\(type.displayName), done \(sessions.count) time\(sessions.count == 1 ? "" : "s")",
+            note: note.isEmpty ? nil : note,
+            editNote: { showingNote = true },
+            progressTitle: type.progressTitle,
+            points: sessions.reversed().compactMap { session in
+                type.progressValue(of: session.workoutExercise.sets).map {
+                    ChartPoint(date: session.workout.startedAt, value: $0)
                 }
-            )
-        }
-        .padding(.horizontal, DesignSystem.Spacing.page + 4)
-        .padding(.top, 8)
-    }
-
-    // MARK: - Empty state
-
-    private var emptyState: some View {
-        VStack(spacing: 8) {
-            Text("You haven't done this exercise yet.")
-                .font(DesignSystem.Typography.body)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-                .multilineTextAlignment(.center)
-            Text("Complete a workout with this exercise to see your history.")
-                .font(DesignSystem.Typography.caption)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-                .multilineTextAlignment(.center)
-        }
-        .padding(.top, 48)
-        .padding(.horizontal, 24)
-        .frame(maxWidth: .infinity)
-    }
-
-    // MARK: - Session card
-
-    private func sessionCard(_ workout: Workout, _ workoutExercise: WorkoutExercise) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(workout.startedAt, format: .dateTime.weekday(.wide).month(.abbreviated).day())
-                .font(DesignSystem.Typography.bodyBold)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(workoutExercise.sortedSets.filter(\.isCompleted)) { set in
-                    HStack(spacing: 10) {
-                        Text("\(set.order + 1)")
-                            .font(DesignSystem.Typography.number(15, weight: .semibold))
-                            .foregroundStyle(DesignSystem.Colors.ink3)
-                            .frame(width: 20, alignment: .leading)
-
-                        DetailedSetLabelView(
-                            set: set,
-                            equipmentType: exercise.resolvedEquipmentType,
-                            style: .exerciseHistory
-                        )
-
-                        Spacer(minLength: 0)
-                    }
-                }
+            },
+            formatValue: type.formatProgress,
+            sessions: sessions.map { session in
+                ExerciseScreenModel.Session(
+                    id: session.id,
+                    date: session.workout.startedAt,
+                    sets: Array(session.workoutExercise.sortedSets.filter(\.isCompleted), type: type)
+                )
             }
-        }
-        .padding(20)
-        .card()
+        )
     }
 
     // MARK: - Exercise management

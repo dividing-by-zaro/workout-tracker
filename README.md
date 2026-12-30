@@ -160,7 +160,7 @@ The `drive.file` scope only exposes files this app creates, so you can safely re
 
 ## Tech Stack
 
-- **iOS**: Swift 5.9+ / SwiftUI / SwiftData / Swift Charts / ActivityKit / WidgetKit / AppIntents / iOS 17+
+- **iOS**: Swift 5.9+ / SwiftUI / SwiftData / ActivityKit / WidgetKit / AppIntents / iOS 17+
 - **Backend**: Python 3.12 / FastAPI / MongoDB (motor) / httpx / PyJWT
 - **Infra**: Coolify / Docker
 

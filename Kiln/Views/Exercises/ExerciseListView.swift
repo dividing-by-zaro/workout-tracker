@@ -3,127 +3,60 @@ import SwiftData
 
 struct ExerciseListView: View {
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
+    @Query(filter: #Predicate<Workout> { !$0.isInProgress }) private var completedWorkouts: [Workout]
     @State private var searchText = ""
+    @State private var openedExercise: Exercise?
+    /// Kept in state, because it reads every logged set.
+    @State private var usage: [UUID: Usage] = [:]
 
-    private var filteredExercises: [Exercise] {
-        if searchText.isEmpty { return exercises }
-        return exercises.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+    private struct Usage {
+        var count = 0
+        var best: Double?
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                ScreenTitle("Exercises")
-
-                searchField
-                    .padding(.bottom, 12)
-
-                content
-
-                Color.clear.frame(height: DesignSystem.Spacing.tabBarClearance)
-            }
-        }
-        .screenBackground()
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
+        ThemeStore.shared.theme.exercisesScreen(model)
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $openedExercise) { ExerciseHistoryView(exercise: $0) }
+            .onAppear(perform: loadUsage)
+            .onChange(of: completedWorkouts.count, loadUsage)
     }
 
-    // MARK: - Search field
-
-    private var searchField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(DesignSystem.Colors.ink3)
-            TextField("Search exercises", text: $searchText, prompt: Text("Search exercises").foregroundStyle(DesignSystem.Colors.ink3))
-                .font(DesignSystem.Typography.sans(16, weight: .medium))
-                .foregroundStyle(DesignSystem.Colors.ink)
-                .textFieldStyle(.plain)
-                .autocorrectionDisabled(true)
-                .textInputAutocapitalization(.never)
-        }
-        .padding(.horizontal, 20)
-        .frame(height: 50)
-        .card(cornerRadius: DesignSystem.CornerRadius.button)
-        .padding(.horizontal, DesignSystem.Spacing.page)
+    private var model: ExercisesScreenModel {
+        let shown = searchText.isEmpty
+            ? exercises
+            : exercises.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        let nameCounts = Dictionary(exercises.map { ($0.name.lowercased(), 1) }, uniquingKeysWith: +)
+        return ExercisesScreenModel(
+            items: shown.map { exercise in
+                let type = exercise.resolvedEquipmentType
+                let usage = usage[exercise.id] ?? Usage()
+                return ExercisesScreenModel.Item(
+                    id: exercise.id,
+                    name: exercise.name,
+                    count: usage.count,
+                    best: usage.best.map(type.formatProgress),
+                    equipment: nameCounts[exercise.name.lowercased(), default: 1] > 1 ? type.displayName : nil,
+                    open: { openedExercise = exercise }
+                )
+            },
+            highestCount: usage.values.map(\.count).max() ?? 0,
+            search: $searchText
+        )
     }
 
-    // MARK: - Content
-
-    @ViewBuilder
-    private var content: some View {
-        if exercises.isEmpty {
-            emptyState
-        } else if filteredExercises.isEmpty {
-            searchEmptyState
-        } else {
-            list
-        }
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 6) {
-            Text("No exercises yet.")
-                .font(DesignSystem.Typography.body)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-            Text("Exercises will appear here once you complete a workout.")
-                .font(DesignSystem.Typography.caption)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 48)
-        .padding(.horizontal, 24)
-    }
-
-    private var searchEmptyState: some View {
-        VStack(spacing: 6) {
-            Text("No exercises match \u{201C}\(searchText)\u{201D}.")
-                .font(DesignSystem.Typography.body)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 48)
-        .padding(.horizontal, 24)
-    }
-
-    private var list: some View {
-        LazyVStack(spacing: 0) {
-            ForEach(Array(filteredExercises.enumerated()), id: \.element.id) { index, exercise in
-                NavigationLink {
-                    ExerciseHistoryView(exercise: exercise)
-                } label: {
-                    row(for: exercise)
-                }
-                .buttonStyle(.plain)
-
-                if index < filteredExercises.count - 1 {
-                    Rectangle()
-                        .fill(DesignSystem.Colors.hairline)
-                        .frame(height: 1)
-                        .padding(.horizontal, DesignSystem.Spacing.page + 4)
+    private func loadUsage() {
+        var usage: [UUID: Usage] = [:]
+        for workout in completedWorkouts {
+            var counted: Set<UUID> = []
+            for entry in workout.exercises {
+                guard let exercise = entry.exercise, entry.sets.contains(where: \.isCompleted) else { continue }
+                if counted.insert(exercise.id).inserted { usage[exercise.id, default: Usage()].count += 1 }
+                if let value = exercise.resolvedEquipmentType.progressValue(of: entry.sets) {
+                    usage[exercise.id, default: Usage()].best = max(usage[exercise.id]?.best ?? value, value)
                 }
             }
         }
-    }
-
-    private func row(for exercise: Exercise) -> some View {
-        HStack(spacing: 8) {
-            Text(exercise.name)
-                .font(DesignSystem.Typography.sans(18, weight: .semibold))
-                .foregroundStyle(DesignSystem.Colors.ink)
-            Spacer()
-            Text(exercise.resolvedEquipmentType.displayName)
-                .font(DesignSystem.Typography.caption)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(DesignSystem.Colors.ink3)
-        }
-        .padding(.horizontal, DesignSystem.Spacing.page + 4)
-        .padding(.vertical, 16)
-        .contentShape(Rectangle())
+        self.usage = usage
     }
 }

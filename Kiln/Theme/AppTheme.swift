@@ -19,15 +19,23 @@ protocol AppTheme {
     func background() -> AnyView
     func tabBar(_ model: TabBarModel) -> AnyView
     /// A name or title as display lettering, fitted to `width`.
-    func wordmark(_ text: String, width: CGFloat) -> AnyView
+    func wordmark(_ text: String, width: CGFloat, lineLimit: Int) -> AnyView
+    /// The sets of one exercise in a row, wrapping when they don't fit `width`.
+    func setChain(_ sets: [SetChip], width: CGFloat) -> AnyView
     func workoutsScreen(_ model: WorkoutsScreenModel) -> AnyView
     func setRowColors(_ state: SetRowState) -> SetRowColors
     /// Fills the gap between two neighbours in an exercise's stack of sets.
     func setConnector(above: SetStackItem, below: SetStackItem) -> AnyView
     func restTimer(_ model: RestTimerModel) -> AnyView
     func finishScreen(_ model: FinishScreenModel) -> AnyView
-    func profileHeader(_ model: ProfileHeaderModel) -> AnyView
-    func weeklyChart(_ weeks: [WeekCount]) -> AnyView
+    func historyScreen(_ model: HistoryScreenModel) -> AnyView
+    func workoutDetailScreen(_ model: WorkoutDetailModel) -> AnyView
+    func exercisesScreen(_ model: ExercisesScreenModel) -> AnyView
+    func exerciseScreen(_ model: ExerciseScreenModel) -> AnyView
+    func profileScreen(_ model: ProfileScreenModel) -> AnyView
+    /// Messages the user sent one after another.
+    func chatBubbles(_ texts: [String]) -> AnyView
+    func chatInput(_ model: ChatInputModel) -> AnyView
 }
 
 extension ThemeID {
@@ -78,6 +86,8 @@ struct TabBarModel {
     }
 
     let items: [Item]
+    /// Whether the content behind the bar is accent-colored; see `tabBarOnAccent(_:)`.
+    let isOnAccent: Bool
 }
 
 struct WorkoutsScreenModel {
@@ -85,21 +95,16 @@ struct WorkoutsScreenModel {
         let id: UUID
         let name: String
         let kind: WorkoutKind
-        let exerciseCount: Int
+        let exercises: [String]
         let averageDuration: String?
         let lastDone: String?
         let start: () -> Void
-        let showDetails: () -> Void
         let edit: () -> Void
         let delete: () -> Void
 
-        /// "3 exercises, 45 min, today"
+        /// "45 min, today"
         var summary: String {
-            [exerciseCountLabel, averageDuration, lastDone].compactMap { $0 }.joined(separator: ", ")
-        }
-
-        var exerciseCountLabel: String {
-            "\(exerciseCount) exercise\(exerciseCount == 1 ? "" : "s")"
+            [averageDuration, lastDone].compactMap { $0 }.joined(separator: ", ")
         }
     }
 
@@ -149,14 +154,179 @@ struct FinishScreenModel {
     let done: () -> Void
 }
 
-struct ProfileHeaderModel {
+/// One set, written as "55 × 10", "3.1 mi" or "45 s".
+struct SetChip {
+    let value: String
+    /// Reps of a weighted set.
+    let reps: String?
+    /// How heavy the set is compared to the heaviest one next to it, 0 to 1.
+    let intensity: Double
+    let rpe: Double?
+
+    var label: String { [value, reps].compactMap { $0 }.joined(separator: " × ") }
+}
+
+struct HistoryScreenModel {
+    struct Month: Identifiable {
+        /// Start of the month.
+        let id: Date
+        let workouts: [Item]
+    }
+
+    struct Item: Identifiable {
+        let id: UUID
+        let name: String
+        let date: Date
+        /// Duration and volume or distance. A closure, because it reads every set.
+        let stats: () -> [String]
+        let open: () -> Void
+        let edit: () -> Void
+        let delete: () -> Void
+    }
+
+    /// Newest first.
+    let months: [Month]
+}
+
+struct WorkoutDetailModel {
+    struct Entry: Identifiable {
+        let id: UUID
+        let name: String
+        let sets: [SetChip]
+    }
+
+    let name: String
+    let kind: WorkoutKind
+    let date: Date
+    let summary: String
+    let entries: [Entry]
+}
+
+struct ExercisesScreenModel {
+    struct Item: Identifiable {
+        let id: UUID
+        let name: String
+        /// How many workouts it was logged in.
+        let count: Int
+        let best: String?
+        /// Only set when another exercise has the same name.
+        let equipment: String?
+        let open: () -> Void
+    }
+
+    let items: [Item]
+    /// The highest count of all exercises, also those a search hides.
+    let highestCount: Int
+    let search: Binding<String>
+}
+
+struct ExerciseScreenModel {
+    struct Session: Identifiable {
+        let id: UUID
+        let date: Date
+        let sets: [SetChip]
+    }
+
+    let name: String
+    let summary: String
+    let note: String?
+    let editNote: () -> Void
+    /// What `points` shows, such as "Heaviest set".
+    let progressTitle: String
+    /// Oldest first.
+    let points: [ChartPoint]
+    let formatValue: (Double) -> String
+    /// Newest first.
+    let sessions: [Session]
+}
+
+struct ProfileScreenModel {
+    struct Graph: Identifiable {
+        struct Range: Identifiable {
+            let id: String
+            let isSelected: Bool
+            let select: () -> Void
+        }
+
+        let id: UUID
+        let exerciseName: String
+        let metric: String
+        let unit: String
+        /// Oldest first.
+        let points: [ChartPoint]
+        let ranges: [Range]
+        let edit: () -> Void
+        let delete: () -> Void
+    }
+
+    struct Sound: Identifiable {
+        let id: String
+        let name: String
+        let isSelected: Bool
+        let select: () -> Void
+    }
+
     let name: String
     let workoutCount: Int
     let setCount: Int
+    let weeks: [WeekCount]
+    let graphs: [Graph]
+    let newGraph: () -> Void
+    let sounds: [Sound]
+    let syncStatus: String
+    let logOut: () -> Void
 }
 
 struct WeekCount: Identifiable {
     let id: Date
     let label: String
     let count: Int
+}
+
+struct ChatInputModel {
+    let text: Binding<String>
+    let focus: FocusState<Bool>.Binding
+    let prompt: String
+    /// The input steps back while something waits to be applied.
+    let isSecondary: Bool
+    let canSend: Bool
+    let send: () -> Void
+}
+
+// MARK: - Tab bar backdrop
+
+/// Lets the screen in front tell the tab bar that it has accent-colored content behind it.
+@MainActor
+@Observable
+final class TabBarBackdrop {
+    private(set) var isAccent = false
+    @ObservationIgnored private var owner: UUID?
+
+    func set(_ isAccent: Bool, owner: UUID) {
+        self.owner = owner
+        if self.isAccent != isAccent { self.isAccent = isAccent }
+    }
+
+    func clear(owner: UUID) {
+        if self.owner == owner { isAccent = false }
+    }
+}
+
+extension View {
+    func tabBarOnAccent(_ isOnAccent: Bool) -> some View {
+        modifier(TabBarOnAccent(isOnAccent: isOnAccent))
+    }
+}
+
+private struct TabBarOnAccent: ViewModifier {
+    let isOnAccent: Bool
+    @Environment(TabBarBackdrop.self) private var backdrop: TabBarBackdrop?
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { backdrop?.set(isOnAccent, owner: id) }
+            .onChange(of: isOnAccent) { backdrop?.set(isOnAccent, owner: id) }
+            .onDisappear { backdrop?.clear(owner: id) }
+    }
 }

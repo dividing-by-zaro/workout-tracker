@@ -55,29 +55,4 @@ struct PlannedSet: Codable, Equatable {
             workoutExercise: workoutExercise
         )
     }
-
-    var label: String {
-        var parts: [String] = []
-        if let weight { parts.append("\(weight.formattedWeight) lb") }
-        if let reps { parts.append("\u{00D7} \(reps)") }
-        if let distance { parts.append("\(distance.formatted(.number.precision(.fractionLength(0...2)))) mi") }
-        if let seconds { parts.append("\(Int(seconds)) s") }
-        if let rpe { parts.append("RPE \(rpe.formattedWeight)") }
-        return parts.isEmpty ? "fill in as you go" : parts.joined(separator: " ")
-    }
-}
-
-extension Array where Element == PlannedSet {
-    /// Consecutive identical sets collapsed: `["3 sets · 135 lb × 10", "1 set · 145 lb × 8"]`.
-    var summaryLines: [String] {
-        var groups: [(set: PlannedSet, count: Int)] = []
-        for set in self {
-            if groups.last?.set == set {
-                groups[groups.count - 1].count += 1
-            } else {
-                groups.append((set, 1))
-            }
-        }
-        return groups.map { "\($0.count) set\($0.count == 1 ? "" : "s") \u{00B7} \($0.set.label)" }
-    }
 }

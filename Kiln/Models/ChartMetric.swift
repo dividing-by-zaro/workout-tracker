@@ -8,12 +8,12 @@ enum ChartMetric: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .totalVolume: return "Total Volume"
-        case .estimatedOneRepMax: return "Est. 1RM"
+        case .totalVolume: return "Total volume"
+        case .estimatedOneRepMax: return "Estimated one-rep max"
         }
     }
 
-    var shortUnit: String { "lbs" }
+    var shortUnit: String { "lb" }
 
     /// Computes the metric across all completed sets of a WorkoutExercise.
     /// Returns nil if no set contributes a value.

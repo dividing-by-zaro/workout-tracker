@@ -7,6 +7,7 @@ struct ContentView: View {
     @Environment(WorkoutChatService.self) private var chat
     @Environment(\.modelContext) private var modelContext
     @State private var selectedTab = 0
+    @State private var tabBarBackdrop = TabBarBackdrop()
 
     var body: some View {
         @Bindable var chat = chat
@@ -36,8 +37,9 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .environment(tabBarBackdrop)
 
-            ThemeStore.shared.theme.tabBar(TabBarModel(items: tabItems))
+            ThemeStore.shared.theme.tabBar(TabBarModel(items: tabItems, isOnAccent: tabBarBackdrop.isAccent))
         }
         .tint(DesignSystem.Colors.accent)
         .fullScreenCover(isPresented: Binding(
