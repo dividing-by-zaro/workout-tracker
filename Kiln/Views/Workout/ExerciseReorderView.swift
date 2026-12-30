@@ -27,19 +27,19 @@ struct ExerciseReorderView: View {
                         HStack(spacing: DesignSystem.Spacing.sm) {
                             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
                                 Text(exercise.exercise?.name ?? "Unknown")
-                                    .font(DesignSystem.Typography.sans(14, weight: .regular))
+                                    .font(DesignSystem.Typography.sans(16, weight: .medium))
                                     .foregroundStyle(DesignSystem.Colors.ink)
                                 Text("\(exercise.sets.count) sets")
-                                    .font(DesignSystem.Typography.helper)
+                                    .font(DesignSystem.Typography.caption)
                                     .foregroundStyle(DesignSystem.Colors.ink3)
                             }
                             Spacer()
                             Image(systemName: "line.3.horizontal")
-                                .font(.system(size: 14, weight: .regular))
+                                .font(.system(size: 14, weight: .medium))
                                 .foregroundStyle(DesignSystem.Colors.ink3)
                         }
                         .padding(.vertical, DesignSystem.Spacing.xxs)
-                        .listRowBackground(DesignSystem.Colors.card)
+                        .listRowBackground(DesignSystem.Colors.surface)
                     }
                     .onMove { from, to in
                         exercises.move(fromOffsets: from, toOffset: to)
@@ -55,7 +55,7 @@ struct ExerciseReorderView: View {
                 .scrollContentBackground(.hidden)
                 .environment(\.editMode, .constant(.active))
             }
-            .background(DesignSystem.Colors.bg.ignoresSafeArea())
+            .background(DesignSystem.Colors.background.ignoresSafeArea())
             .navigationTitle("Reorder Exercises")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -65,7 +65,7 @@ struct ExerciseReorderView: View {
                         dismiss()
                     }
                     .font(DesignSystem.Typography.button)
-                    .foregroundStyle(DesignSystem.Colors.brick2)
+                    .foregroundStyle(DesignSystem.Colors.accent)
                 }
             }
         }

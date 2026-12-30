@@ -8,13 +8,6 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var selectedTab = 0
 
-    private let tabs: [KilnTabBar.TabConfig] = [
-        .init(icon: "dumbbell", label: "Workouts", tag: 0),
-        .init(icon: "clock", label: "History", tag: 1),
-        .init(icon: "list.bullet", label: "Exercises", tag: 2),
-        .init(icon: "person", label: "Profile", tag: 3)
-    ]
-
     var body: some View {
         @Bindable var chat = chat
         ZStack(alignment: .bottom) {
@@ -44,9 +37,9 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            KilnTabBar(selection: $selectedTab, tabs: tabs, onChat: { chat.isPresented = true })
+            ThemeStore.shared.theme.tabBar(TabBarModel(items: tabItems))
         }
-        .tint(DesignSystem.Colors.brick2)
+        .tint(DesignSystem.Colors.accent)
         .fullScreenCover(isPresented: Binding(
             get: { sessionManager.celebrationData != nil },
             set: { if !$0 { sessionManager.celebrationData = nil } }
@@ -78,67 +71,18 @@ struct ContentView: View {
             }
         }
     }
-}
 
-// MARK: - KilnTabBar
-
-private struct KilnTabBar: View {
-    struct TabConfig: Identifiable {
-        let icon: String
-        let label: String
-        let tag: Int
-        var id: Int { tag }
-    }
-
-    @Binding var selection: Int
-    let tabs: [TabConfig]
-    let onChat: () -> Void
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(tabs) { tab in
-                Button {
-                    selection = tab.tag
-                } label: {
-                    label(icon: tab.icon, text: tab.label, isSelected: selection == tab.tag)
-                }
-                .buttonStyle(.plain)
-            }
+    private var tabItems: [TabBarModel.Item] {
+        func tab(_ id: Int, _ icon: String, _ label: String) -> TabBarModel.Item {
+            .init(id: id, icon: icon, label: label, isSelected: selectedTab == id) { selectedTab = id }
+        }
+        return [
+            tab(0, "dumbbell", "Workouts"),
+            tab(1, "clock", "History"),
+            tab(2, "list.bullet", "Exercises"),
+            tab(3, "person", "Profile"),
             // Opens over whichever tab is showing, so it never becomes the selection.
-            Button(action: onChat) {
-                label(icon: "text.bubble", text: "Chat", isSelected: false)
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(6)
-        .background(.ultraThinMaterial)
-        .background(DesignSystem.Colors.card.opacity(0.94))
-        .overlay {
-            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.tabBar)
-                .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.tabBar))
-        .elevatedShadow()
-        .padding(.horizontal, 14)
-        .padding(.bottom, 18)
-    }
-    private func label(icon: String, text: String, isSelected: Bool) -> some View {
-        let color = isSelected ? DesignSystem.Colors.brick2 : DesignSystem.Colors.ink3
-        return VStack(spacing: 2) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .regular))
-            Text(text)
-                .font(DesignSystem.Typography.sans(10, weight: .semibold))
-        }
-        .foregroundStyle(color)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .background {
-            if isSelected {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(DesignSystem.Colors.tabActiveBg)
-            }
-        }
-        .contentShape(Rectangle())
+            .init(id: 4, icon: "text.bubble", label: "Chat", isSelected: false) { chat.isPresented = true }
+        ]
     }
 }

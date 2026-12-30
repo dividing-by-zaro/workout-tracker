@@ -10,15 +10,17 @@ struct ActiveWorkoutView: View {
     @State private var showReorderSheet = false
     @State private var templateDiff: TemplateDiff?
     @State private var preFillCache: [UUID: [PreFillData]] = [:]
-    @State private var sessionNumber: Int = 1
 
     var body: some View {
         if let workout = sessionManager.activeWorkout {
+            let currentSetId = workout.sortedExercises.lazy.flatMap(\.sortedSets).first { !$0.isCompleted }?.id
             VStack(spacing: 0) {
                 header(workout: workout)
 
                 ScrollView {
-                    VStack(spacing: DesignSystem.Spacing.gapCard) {
+                    VStack(spacing: DesignSystem.Spacing.lg) {
+                        workoutNote(workout)
+
                         ForEach(workout.sortedExercises) { workoutExercise in
                             let preFill = preFillCache[workoutExercise.id] ?? []
                             ExerciseCardView(
@@ -26,6 +28,7 @@ struct ActiveWorkoutView: View {
                                 preFillData: preFill,
                                 restTimer: sessionManager.restTimer,
                                 lastCompletedSetId: sessionManager.lastCompletedSetId,
+                                currentSetId: currentSetId,
                                 onCompleteSet: { workoutSet in
                                     sessionManager.completeSet(workoutSet, context: modelContext)
                                 },
@@ -42,19 +45,19 @@ struct ActiveWorkoutView: View {
                                     sessionManager.skipRestTimer()
                                 }
                             )
-                            .padding(.horizontal, DesignSystem.Spacing.padCardOuter)
+                            .padding(.horizontal, DesignSystem.Spacing.page)
                         }
 
                         WorkoutChatButton(title: "Tell Kiln what to change")
-                            .padding(.horizontal, DesignSystem.Spacing.padCardOuter)
+                            .padding(.horizontal, DesignSystem.Spacing.page)
 
                         Color.clear
                             .frame(height: DesignSystem.Spacing.tabBarClearance)
                     }
-                    .padding(.vertical, DesignSystem.Spacing.md)
+                    .padding(.vertical, DesignSystem.Spacing.sm)
                 }
             }
-            .brickWallBackground()
+            .screenBackground()
             .sheet(isPresented: $showExercisePicker) {
                 ExercisePickerView { exercise in
                     addExercise(exercise, to: workout)
@@ -76,16 +79,15 @@ struct ActiveWorkoutView: View {
             .overlay(alignment: .top) {
                 if sessionManager.showResumedToast {
                     Text("Workout resumed")
-                        .font(DesignSystem.Typography.helper)
+                        .font(DesignSystem.Typography.caption)
                         .foregroundStyle(DesignSystem.Colors.ink2)
                         .padding(.horizontal, DesignSystem.Spacing.md)
                         .padding(.vertical, DesignSystem.Spacing.sm)
-                        .background(DesignSystem.Colors.card)
+                        .background(DesignSystem.Colors.surface)
                         .overlay(
-                            Capsule().stroke(DesignSystem.Colors.cardEdge, lineWidth: 1)
+                            Capsule().stroke(DesignSystem.Colors.hairline, lineWidth: 1)
                         )
                         .clipShape(Capsule())
-                        .cardShadow()
                         .transition(.move(edge: .top).combined(with: .opacity))
                         .onAppear {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
@@ -97,7 +99,6 @@ struct ActiveWorkoutView: View {
             .animation(.easeInOut(duration: 0.3), value: sessionManager.showResumedToast)
             .onAppear {
                 refreshPreFillCache()
-                refreshSessionNumber()
             }
             .onChange(of: workout.exercises.count) { refreshPreFillCache() }
         }
@@ -106,115 +107,63 @@ struct ActiveWorkoutView: View {
     // MARK: - Header
 
     private func header(workout: Workout) -> some View {
-        @Bindable var bindableWorkout = workout
-        return VStack(alignment: .leading, spacing: 8) {
-            // Eyebrow row
-            HStack(alignment: .center) {
-                Text(String(format: "SESSION NO. %d", sessionNumber))
-                    .font(DesignSystem.Typography.eyebrow)
-                    .tracking(2)
-                    .foregroundStyle(DesignSystem.Colors.ink3)
-                Spacer()
-                firingPill
-            }
-
-            // Title row
-            HStack(alignment: .center, spacing: 8) {
+        HStack(spacing: 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(workout.name)
-                    .font(DesignSystem.Typography.h1Display)
-                    .tracking(-0.6)
                     .foregroundStyle(DesignSystem.Colors.ink)
-                    .lineSpacing(0)
-
-                Spacer()
-
-                Button {
-                    showExercisePicker = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundStyle(DesignSystem.Colors.ink)
-                        .frame(width: 34, height: 34)
-                        .background(DesignSystem.Colors.card)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                                .stroke(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button))
-                }
-
-                Button {
-                    showReorderSheet = true
-                } label: {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundStyle(DesignSystem.Colors.ink)
-                        .frame(width: 34, height: 34)
-                        .background(DesignSystem.Colors.card)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                                .stroke(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button))
-                }
-
-                Button {
-                    templateDiff = sessionManager.computeTemplateDiff(context: modelContext)
-                    showEndConfirmation = true
-                } label: {
-                    HStack(spacing: 6) {
-                        Rectangle()
-                            .fill(Color.white)
-                            .frame(width: 6, height: 6)
-                        Text("End")
-                            .font(DesignSystem.Typography.button)
-                            .foregroundStyle(DesignSystem.Colors.brickText)
-                    }
-                    .frame(height: 34)
-                    .padding(.horizontal, 14)
-                    .background(DesignSystem.Colors.red)
-                    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button))
-                }
+                    .lineLimit(1)
+                Text(sessionManager.formattedElapsedTime)
+                    .monospacedDigit()
+                    .foregroundStyle(DesignSystem.Colors.ink3)
+                    .accessibilityLabel("Elapsed time \(sessionManager.formattedElapsedTime)")
             }
+            .font(DesignSystem.Typography.sans(20, weight: .semibold))
 
-            NotesSection(
-                title: "Workout Note",
-                placeholder: "A note for today's session…",
-                notes: $bindableWorkout.notes,
-                onSave: { try? modelContext.save() },
-                style: .standalone
-            )
-            .padding(.top, 10)
+            Spacer(minLength: 8)
+
+            iconButton("plus", label: "Add exercise") { showExercisePicker = true }
+            iconButton("arrow.up.arrow.down", label: "Reorder exercises") { showReorderSheet = true }
+
+            Button {
+                templateDiff = sessionManager.computeTemplateDiff(context: modelContext)
+                showEndConfirmation = true
+            } label: {
+                Text("End")
+                    .font(DesignSystem.Typography.sans(17, weight: .bold))
+                    .foregroundStyle(DesignSystem.Colors.onAccent)
+                    .padding(.horizontal, 20)
+                    .frame(height: 44)
+                    .background(DesignSystem.Colors.accent, in: .rect(cornerRadius: DesignSystem.CornerRadius.button))
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 4)
         }
-        .padding(.horizontal, DesignSystem.Spacing.padPage)
-        .padding(.vertical, 14)
+        .padding(.leading, DesignSystem.Spacing.page + 4)
+        .padding(.trailing, DesignSystem.Spacing.page)
+        .padding(.vertical, 10)
     }
 
-    private var firingPill: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(DesignSystem.Colors.brick1)
-                .frame(width: 6, height: 6)
-                .overlay(
-                    Circle()
-                        .stroke(DesignSystem.Colors.brick1.opacity(0.18), lineWidth: 3)
-                )
-            Text("FIRING")
-                .font(DesignSystem.Typography.sectionLabel)
-                .tracking(1.4)
-                .foregroundStyle(DesignSystem.Colors.brick2)
-            Rectangle()
-                .fill(DesignSystem.Colors.brick2.opacity(0.3))
-                .frame(width: 1, height: 9)
-            Text(sessionManager.formattedElapsedTime)
-                .font(DesignSystem.Typography.mono(11, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(DesignSystem.Colors.brick2)
+    private func iconButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(DesignSystem.Colors.ink)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(DesignSystem.Colors.brick1.opacity(0.10))
-        .clipShape(Capsule())
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private func workoutNote(_ workout: Workout) -> some View {
+        @Bindable var workout = workout
+        return NotesSection(
+            title: "Workout Note",
+            placeholder: "A note for this workout",
+            notes: $workout.notes,
+            onSave: { try? modelContext.save() }
+        )
+        .padding(.horizontal, DesignSystem.Spacing.page + 4)
     }
 
     // MARK: - End Workout overlay
@@ -223,28 +172,22 @@ struct ActiveWorkoutView: View {
         let diff = templateDiff
 
         return ZStack {
-            Color.black.opacity(0.4)
+            Color.black.opacity(0.6)
                 .ignoresSafeArea()
                 .onTapGesture { showEndConfirmation = false }
 
-            VStack(spacing: DesignSystem.Spacing.md) {
-                Text("End Workout")
-                    .font(DesignSystem.Typography.h2Display)
+            VStack(spacing: DesignSystem.Spacing.card) {
+                Text("End workout?")
+                    .font(DesignSystem.Typography.display(30))
+                    .tracking(-1.2)
                     .foregroundStyle(DesignSystem.Colors.ink)
+                    .padding(.bottom, 4)
 
-                Button {
+                Button("Finish") {
                     showEndConfirmation = false
                     sessionManager.finishWorkout(context: modelContext)
-                } label: {
-                    Text("Finish")
-                        .font(DesignSystem.Typography.buttonLarge)
-                        .foregroundStyle(DesignSystem.Colors.brickText)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(BrickButtonBackground(cornerRadius: DesignSystem.CornerRadius.button))
-                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button))
-                        .mortarShadow()
                 }
+                .buttonStyle(.primary)
 
                 if let diff, diff.hasChanges {
                     Button {
@@ -253,18 +196,12 @@ struct ActiveWorkoutView: View {
                     } label: {
                         VStack(spacing: 2) {
                             Text("Finish & Update Template")
-                                .font(DesignSystem.Typography.buttonLarge)
-                                .foregroundStyle(DesignSystem.Colors.brickText)
+                                .font(DesignSystem.Typography.sans(18, weight: .bold))
                             Text(diff.description)
-                                .font(DesignSystem.Typography.helper)
-                                .foregroundStyle(DesignSystem.Colors.brickText)
+                                .font(DesignSystem.Typography.caption)
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(BrickFill(cornerRadius: DesignSystem.CornerRadius.button))
-                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button))
-                        .mortarShadow()
                     }
+                    .buttonStyle(.primary)
                 }
 
                 Button {
@@ -273,11 +210,9 @@ struct ActiveWorkoutView: View {
                 } label: {
                     Text("Discard")
                         .font(DesignSystem.Typography.button)
-                        .foregroundStyle(DesignSystem.Colors.red)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(DesignSystem.Colors.bgDeeper)
-                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button))
+                        .foregroundStyle(DesignSystem.Colors.danger)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(DesignSystem.Colors.background, in: .rect(cornerRadius: DesignSystem.CornerRadius.button))
                 }
 
                 Button {
@@ -285,17 +220,13 @@ struct ActiveWorkoutView: View {
                 } label: {
                     Text("Cancel")
                         .font(DesignSystem.Typography.button)
-                        .foregroundStyle(DesignSystem.Colors.ink3)
+                        .foregroundStyle(DesignSystem.Colors.ink)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
             .padding(DesignSystem.Spacing.lg)
-            .background(
-                RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                    .fill(DesignSystem.Colors.card)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card))
-            .cardShadow()
-            .padding(.horizontal, DesignSystem.Spacing.xxl)
+            .card()
+            .padding(.horizontal, DesignSystem.Spacing.xl)
         }
     }
 
@@ -332,10 +263,5 @@ struct ActiveWorkoutView: View {
             )
         }
         preFillCache = cache
-    }
-
-    private func refreshSessionNumber() {
-        let completed = WorkoutHistoryService.fetchCompletedWorkouts(context: modelContext)?.count ?? 0
-        sessionNumber = completed + 1
     }
 }

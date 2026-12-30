@@ -35,7 +35,7 @@ struct ChartConfigEditorView: View {
 
     var body: some View {
         ZStack {
-            DesignSystem.Colors.bg.ignoresSafeArea()
+            DesignSystem.Colors.background.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 dragIndicator
@@ -48,13 +48,13 @@ struct ChartConfigEditorView: View {
                         metricSection
                         rangeSection
                     }
-                    .padding(.horizontal, DesignSystem.Spacing.padPage)
+                    .padding(.horizontal, DesignSystem.Spacing.page)
                     .padding(.top, DesignSystem.Spacing.md)
                     .padding(.bottom, DesignSystem.Spacing.xl)
                 }
 
                 saveButton
-                    .padding(.horizontal, DesignSystem.Spacing.padPage)
+                    .padding(.horizontal, DesignSystem.Spacing.page)
                     .padding(.bottom, DesignSystem.Spacing.md)
             }
         }
@@ -85,7 +85,7 @@ struct ChartConfigEditorView: View {
             }
             Spacer()
             Text(isEditing ? "Edit Graph" : "New Graph")
-                .font(DesignSystem.Typography.h2Display)
+                .font(DesignSystem.Typography.heading)
                 .foregroundStyle(DesignSystem.Colors.ink)
             Spacer()
             // Invisible placeholder to keep the title centered
@@ -93,15 +93,14 @@ struct ChartConfigEditorView: View {
                 .font(DesignSystem.Typography.button)
                 .opacity(0)
         }
-        .padding(.horizontal, DesignSystem.Spacing.padPage)
+        .padding(.horizontal, DesignSystem.Spacing.page)
         .padding(.top, DesignSystem.Spacing.sm)
         .padding(.bottom, DesignSystem.Spacing.md)
     }
 
     private func sectionHeader(_ text: String) -> some View {
-        Text(text.uppercased())
-            .font(DesignSystem.Typography.helper)
-            .tracking(1.4)
+        Text(text)
+            .font(DesignSystem.Typography.caption)
             .foregroundStyle(DesignSystem.Colors.ink3)
     }
 
@@ -113,23 +112,16 @@ struct ChartConfigEditorView: View {
             } label: {
                 HStack {
                     Text(selectedExerciseName.isEmpty ? "Select exercise" : selectedExerciseName)
-                        .font(DesignSystem.Typography.sans(14, weight: .regular))
+                        .font(DesignSystem.Typography.sans(16, weight: .medium))
                         .foregroundStyle(selectedExerciseName.isEmpty ? DesignSystem.Colors.ink3 : DesignSystem.Colors.ink)
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(DesignSystem.Colors.ink3)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                        .fill(DesignSystem.Colors.card)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                        .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                )
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+                .card()
             }
             .buttonStyle(.plain)
         }
@@ -160,22 +152,15 @@ struct ChartConfigEditorView: View {
             if range == .custom {
                 VStack(spacing: DesignSystem.Spacing.sm) {
                     DatePicker("Start", selection: $customStart, displayedComponents: .date)
-                        .font(DesignSystem.Typography.sans(14, weight: .regular))
+                        .font(DesignSystem.Typography.sans(16, weight: .medium))
                         .foregroundStyle(DesignSystem.Colors.ink)
                     DatePicker("End", selection: $customEnd, displayedComponents: .date)
-                        .font(DesignSystem.Typography.sans(14, weight: .regular))
+                        .font(DesignSystem.Typography.sans(16, weight: .medium))
                         .foregroundStyle(DesignSystem.Colors.ink)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                        .fill(DesignSystem.Colors.card)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                        .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                )
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+                .card()
             }
         }
     }
@@ -194,17 +179,8 @@ struct ChartConfigEditorView: View {
             dismiss()
         } label: {
             Text("Save")
-                .font(DesignSystem.Typography.buttonLarge)
-                .foregroundStyle(DesignSystem.Colors.brickText)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(
-                    BrickButtonBackground(cornerRadius: DesignSystem.CornerRadius.button)
-                )
-                .opacity(isValid ? 1 : 0.5)
-                .mortarShadow()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.primary)
         .disabled(!isValid)
     }
 
@@ -238,18 +214,20 @@ struct ChartConfigEditorView: View {
                                 Text(exercise.name)
                                     .foregroundStyle(DesignSystem.Colors.ink)
                                 Text(exercise.resolvedEquipmentType.displayName)
-                                    .font(DesignSystem.Typography.helper)
+                                    .font(DesignSystem.Typography.caption)
                                     .foregroundStyle(DesignSystem.Colors.ink3)
                             }
                             Spacer()
                             if selectedExerciseId == exercise.id {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(DesignSystem.Colors.brick1)
+                                    .foregroundStyle(DesignSystem.Colors.accent)
                             }
                         }
                     }
+                    .themedRows()
                 }
             }
+            .themedForm()
             .searchable(text: $searchText, prompt: "Search exercises")
             .navigationTitle("Select Exercise")
             .navigationBarTitleDisplayMode(.inline)

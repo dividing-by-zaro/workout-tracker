@@ -33,7 +33,7 @@ struct WorkoutChatView: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.gapCard) {
+                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.card) {
                         if chat.messages.isEmpty {
                             emptyState
                         }
@@ -43,8 +43,8 @@ struct WorkoutChatView: View {
                         if chat.isSending {
                             HStack(spacing: DesignSystem.Spacing.sm) {
                                 ProgressView()
-                                Text("Laying it out…")
-                                    .font(DesignSystem.Typography.italicBody)
+                                Text("Working on it…")
+                                    .font(DesignSystem.Typography.body)
                                     .foregroundStyle(DesignSystem.Colors.ink2)
                             }
                         }
@@ -62,7 +62,7 @@ struct WorkoutChatView: View {
                         }
                         Color.clear.frame(height: 1).id(Self.bottomID)
                     }
-                    .padding(DesignSystem.Spacing.padCardOuter)
+                    .padding(DesignSystem.Spacing.page)
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
@@ -70,10 +70,10 @@ struct WorkoutChatView: View {
                 .onChange(of: chat.isSending) { scrollToBottom(proxy) }
             }
             .safeAreaInset(edge: .bottom) { inputBar }
-            .brickWallBackground()
+            .screenBackground()
             .navigationTitle("Chat")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(DesignSystem.Colors.bg, for: .navigationBar)
+            .toolbarBackground(DesignSystem.Colors.background, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -85,7 +85,7 @@ struct WorkoutChatView: View {
                     if !chat.messages.isEmpty {
                         Button("Start over") { chat.reset() }
                             .font(DesignSystem.Typography.button)
-                            .foregroundStyle(DesignSystem.Colors.brick2)
+                            .foregroundStyle(DesignSystem.Colors.accent)
                     }
                 }
             }
@@ -117,11 +117,12 @@ struct WorkoutChatView: View {
                     isInputFocused = true
                 } label: {
                     Text(example)
-                        .font(DesignSystem.Typography.italicBody)
+                        .font(DesignSystem.Typography.body)
                         .foregroundStyle(DesignSystem.Colors.ink)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 14)
                         .chatCard()
                 }
                 .buttonStyle(.plain)
@@ -133,7 +134,7 @@ struct WorkoutChatView: View {
     private func bubble(for message: WorkoutChatMessage) -> some View {
         if message.role == .event {
             Text(message.text)
-                .font(DesignSystem.Typography.helper12)
+                .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Colors.ink2)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -145,12 +146,12 @@ struct WorkoutChatView: View {
     private func spokenBubble(_ text: String, isUser: Bool) -> some View {
         Text(text)
             .font(DesignSystem.Typography.body)
-            .foregroundStyle(isUser ? DesignSystem.Colors.brickText : DesignSystem.Colors.ink)
+            .foregroundStyle(isUser ? DesignSystem.Colors.onAccent : DesignSystem.Colors.ink)
             .textSelection(.enabled)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background(isUser ? DesignSystem.Colors.brick2 : DesignSystem.Colors.card)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .background(isUser ? DesignSystem.Colors.accent : DesignSystem.Colors.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .padding(isUser ? .leading : .trailing, DesignSystem.Spacing.xxl)
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
     }
@@ -165,7 +166,7 @@ struct WorkoutChatView: View {
                 chat.retry(snapshot: makeSnapshot)
             }
             .font(DesignSystem.Typography.button)
-            .foregroundStyle(DesignSystem.Colors.brick2)
+            .foregroundStyle(DesignSystem.Colors.accent)
         }
         .padding(12)
         .chatCard()
@@ -184,24 +185,24 @@ struct WorkoutChatView: View {
             .font(DesignSystem.Typography.sans(16))
             .foregroundStyle(DesignSystem.Colors.ink)
             .focused($isInputFocused)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
             .chatCard()
 
             Button(action: send) {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(canSend ? DesignSystem.Colors.brickText : DesignSystem.Colors.ink3)
+                    .foregroundStyle(canSend ? DesignSystem.Colors.onAccent : DesignSystem.Colors.ink3)
                     .frame(width: 44, height: 44)
-                    .background(canSend ? DesignSystem.Colors.brick2 : DesignSystem.Colors.bgDeeper)
+                    .background(canSend ? DesignSystem.Colors.accent : DesignSystem.Colors.surface)
                     .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button, style: .continuous))
             }
             .disabled(!canSend)
             .accessibilityLabel("Send")
         }
-        .padding(.horizontal, DesignSystem.Spacing.padCardOuter)
+        .padding(.horizontal, DesignSystem.Spacing.page)
         .padding(.vertical, 10)
-        .background(DesignSystem.Colors.bg)
+        .background(DesignSystem.Colors.background)
     }
 
     private var canSend: Bool {
@@ -235,15 +236,8 @@ struct WorkoutChatView: View {
 
     private var actions: some View {
         VStack(spacing: DesignSystem.Spacing.sm) {
-            Button { apply(asTemplate: false) } label: {
-                Text(applyTitle)
-                    .font(DesignSystem.Typography.buttonLarge)
-                    .foregroundStyle(DesignSystem.Colors.brickText)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(BrickButtonBackground(cornerRadius: 8))
-                    .mortarShadow()
-            }
+            Button(applyTitle) { apply(asTemplate: false) }
+                .buttonStyle(.primary)
             if let draft = chat.draft, draft.action != .template, chat.changes.isEmpty {
                 secondaryButton("Save as template") { apply(asTemplate: true) }
             }
@@ -276,9 +270,9 @@ struct WorkoutChatView: View {
         Button(action: action) {
             Text(title)
                 .font(DesignSystem.Typography.buttonLarge)
-                .foregroundStyle(DesignSystem.Colors.brick2)
+                .foregroundStyle(DesignSystem.Colors.accent)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
+                .padding(.vertical, 16)
                 .chatCard()
         }
         .buttonStyle(.plain)
@@ -391,23 +385,23 @@ struct ChatChangesCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Image(systemName: change.permanent ? "exclamationmark.triangle" : "circle.fill")
                         .font(.system(size: change.permanent ? 13 : 5))
-                        .foregroundStyle(DesignSystem.Colors.brick2)
+                        .foregroundStyle(change.permanent ? DesignSystem.Colors.danger : DesignSystem.Colors.accent)
                         .frame(width: 16)
                         .accessibilityHidden(true)
                     Text(change.summary)
-                        .font(DesignSystem.Typography.sans(14))
+                        .font(DesignSystem.Typography.sans(16))
                         .foregroundStyle(DesignSystem.Colors.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             if changes.contains(where: { $0.permanent && $0.op != .logOut }) {
                 Text("This can't be undone.")
-                    .font(DesignSystem.Typography.sans(13, weight: .semibold))
-                    .foregroundStyle(DesignSystem.Colors.brick2)
+                    .font(DesignSystem.Typography.sans(15, weight: .semibold))
+                    .foregroundStyle(DesignSystem.Colors.danger)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(DesignSystem.Spacing.padCardInner)
+        .padding(20)
         .chatCard(cornerRadius: DesignSystem.CornerRadius.card)
     }
 }
@@ -425,21 +419,21 @@ struct WorkoutDraftCard: View {
             parts.append(date.formatted(.dateTime.weekday().month().day().hour().minute()))
         }
         if let minutes = draft.durationMinutes { parts.append("\(minutes) min") }
-        return parts.joined(separator: " \u{00B7} ")
+        return parts.joined(separator: ", ")
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(draft.name)
-                    .font(DesignSystem.Typography.h2Display)
+                    .font(DesignSystem.Typography.heading)
                     .foregroundStyle(DesignSystem.Colors.ink)
                 Text(subtitle)
-                    .font(DesignSystem.Typography.helper12)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink3)
                 if let notes = draft.notes, !notes.isEmpty {
                     Text(notes)
-                        .font(DesignSystem.Typography.italicBody)
+                        .font(DesignSystem.Typography.body)
                         .foregroundStyle(DesignSystem.Colors.ink2)
                         .padding(.top, 3)
                 }
@@ -456,23 +450,23 @@ struct WorkoutDraftCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(exercise.name)
-                                .font(DesignSystem.Typography.sans(14, weight: .semibold))
+                                .font(DesignSystem.Typography.sans(16, weight: .semibold))
                                 .foregroundStyle(DesignSystem.Colors.ink)
                             if exercise.isNew {
                                 Text("New")
-                                    .font(DesignSystem.Typography.helper)
-                                    .foregroundStyle(DesignSystem.Colors.brick2)
+                                    .font(DesignSystem.Typography.caption)
+                                    .foregroundStyle(DesignSystem.Colors.accent)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 1)
-                                    .overlay(Capsule().stroke(DesignSystem.Colors.brick2, lineWidth: 1))
+                                    .overlay(Capsule().stroke(DesignSystem.Colors.accent, lineWidth: 1))
                             }
                         }
                         Text(exercise.equipmentType.displayName)
-                            .font(DesignSystem.Typography.helper)
+                            .font(DesignSystem.Typography.caption)
                             .foregroundStyle(DesignSystem.Colors.ink3)
                         ForEach(Array(exercise.sets.summaryLines.enumerated()), id: \.offset) { _, line in
                             Text(line)
-                                .font(DesignSystem.Typography.mono(13))
+                                .font(DesignSystem.Typography.number(15))
                                 .foregroundStyle(DesignSystem.Colors.ink2)
                         }
                     }
@@ -481,7 +475,7 @@ struct WorkoutDraftCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(DesignSystem.Spacing.padCardInner)
+        .padding(20)
         .chatCard(cornerRadius: DesignSystem.CornerRadius.card)
     }
 }
@@ -498,28 +492,22 @@ struct WorkoutChatButton: View {
             HStack(spacing: 10) {
                 Image(systemName: "text.bubble")
                     .font(.system(size: 15))
-                    .foregroundStyle(DesignSystem.Colors.brick2)
+                    .foregroundStyle(DesignSystem.Colors.accent)
                 Text(title)
                     .font(DesignSystem.Typography.body)
                     .foregroundStyle(DesignSystem.Colors.ink2)
                 Spacer()
             }
-            .padding(14)
-            .chatCard(cornerRadius: DesignSystem.CornerRadius.card)
+            .padding(.horizontal, 20)
+            .frame(height: 50)
+            .chatCard(cornerRadius: DesignSystem.CornerRadius.button)
         }
         .buttonStyle(.plain)
     }
 }
 
 private extension View {
-    func chatCard(cornerRadius: CGFloat = 10) -> some View {
-        self
-            .background(DesignSystem.Colors.card)
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(DesignSystem.Colors.cardEdge, lineWidth: 1)
-            }
-            .contentShape(Rectangle())
+    func chatCard(cornerRadius: CGFloat = 22) -> some View {
+        card(cornerRadius: cornerRadius)
     }
 }

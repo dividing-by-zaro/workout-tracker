@@ -29,7 +29,7 @@ struct DetailedSetLabelView: View {
         if equipmentType.tracksWeight && equipmentType.tracksReps && equipmentType == .weightedBodyweight {
             labelRow(spacing: DesignSystem.Spacing.sm) {
                 Text("+BW")
-                    .font(DesignSystem.Typography.helper12)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink3)
                 if let w = set.weight {
                     weightValue(w)
@@ -56,7 +56,7 @@ struct DetailedSetLabelView: View {
         } else if equipmentType == .repsOnly {
             labelRow(spacing: DesignSystem.Spacing.sm) {
                 Text("BW")
-                    .font(DesignSystem.Typography.helper12)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink3)
                 if let r = set.reps {
                     repsValue(r)
@@ -102,10 +102,10 @@ struct DetailedSetLabelView: View {
     private func weightValue(_ w: Double) -> some View {
         HStack(spacing: 2) {
             Text(formattedWeight(w))
-                .font(DesignSystem.Typography.mono(15, weight: .semibold))
+                .font(DesignSystem.Typography.number(17, weight: .semibold))
                 .foregroundStyle(DesignSystem.Colors.ink)
             Text("lb")
-                .font(DesignSystem.Typography.sans(11, weight: .regular))
+                .font(DesignSystem.Typography.sans(14, weight: .medium))
                 .foregroundStyle(DesignSystem.Colors.ink3)
         }
     }
@@ -113,7 +113,7 @@ struct DetailedSetLabelView: View {
     @ViewBuilder
     private func repsValue(_ r: Int) -> some View {
         Text("\u{00D7} \(r)")
-            .font(DesignSystem.Typography.mono(15, weight: .semibold))
+            .font(DesignSystem.Typography.number(17, weight: .semibold))
             .foregroundStyle(DesignSystem.Colors.ink)
     }
 
@@ -121,10 +121,10 @@ struct DetailedSetLabelView: View {
     private func distanceValue(_ d: Double) -> some View {
         HStack(spacing: 2) {
             Text(String(format: "%.1f", d))
-                .font(DesignSystem.Typography.mono(15, weight: .semibold))
+                .font(DesignSystem.Typography.number(17, weight: .semibold))
                 .foregroundStyle(DesignSystem.Colors.ink)
             Text("mi")
-                .font(DesignSystem.Typography.sans(11, weight: .regular))
+                .font(DesignSystem.Typography.sans(14, weight: .medium))
                 .foregroundStyle(DesignSystem.Colors.ink3)
         }
     }
@@ -133,10 +133,10 @@ struct DetailedSetLabelView: View {
     private func durationValue(_ s: Double) -> some View {
         HStack(spacing: 2) {
             Text(String(format: "%.0f", s))
-                .font(DesignSystem.Typography.mono(15, weight: .semibold))
+                .font(DesignSystem.Typography.number(17, weight: .semibold))
                 .foregroundStyle(DesignSystem.Colors.ink)
             Text("s")
-                .font(DesignSystem.Typography.sans(11, weight: .regular))
+                .font(DesignSystem.Typography.sans(14, weight: .medium))
                 .foregroundStyle(DesignSystem.Colors.ink3)
         }
     }
@@ -144,7 +144,7 @@ struct DetailedSetLabelView: View {
     @ViewBuilder
     private func rpeValue(_ rpe: Double) -> some View {
         Text("RPE \(String(format: "%.0f", rpe))")
-            .font(DesignSystem.Typography.helper)
+            .font(DesignSystem.Typography.caption)
             .foregroundStyle(DesignSystem.Colors.ink3)
     }
 

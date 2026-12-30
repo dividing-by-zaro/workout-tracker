@@ -2,6 +2,7 @@ import Foundation
 
 struct CelebrationData {
     let workoutName: String
+    let kind: WorkoutKind
     let duration: String
     let totalVolume: Double
     let totalSets: Int

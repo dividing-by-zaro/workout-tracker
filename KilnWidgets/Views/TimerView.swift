@@ -6,77 +6,31 @@ struct TimerView: View {
     let context: ActivityViewContext<WorkoutActivityAttributes>
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Row 1: Exercise name + Skip text
-            HStack(alignment: .firstTextBaseline) {
-                Text(context.state.exerciseName)
-                    .font(WidgetDesign.Typo.display(22))
-                    .foregroundColor(WidgetDesign.Color.textPrimary)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
+        VStack(alignment: .leading, spacing: 10) {
+            ActivityHeader(title: context.state.exerciseName) {
                 Button(intent: SkipRestIntent()) {
-                    Text("Skip")
-                        .font(WidgetDesign.Typo.sans(13, .bold))
-                        .foregroundColor(WidgetDesign.Color.brick2)
+                    Text("Skip").activityButton()
                 }
                 .buttonStyle(.plain)
             }
 
-            Spacer().frame(height: 14)
+            SetSummariesRow(state: context.state)
 
-            // Row 2: Set summaries — current set highlighted in brick2.
-            setSummariesRow
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Spacer().frame(height: 8)
-
-            // Row 3: Large countdown numerals (ink).
             Text(timerInterval: timerStart...context.state.restTimerEndDate, countsDown: true)
-                .font(WidgetDesign.Typo.mono(38, .bold))
-                .foregroundColor(WidgetDesign.Color.textPrimary)
+                .font(WidgetDesign.numeral(40))
+                .foregroundStyle(WidgetDesign.palette.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer().frame(height: 6)
-
-            // Row 4: Auto-updating progress bar tinted brick1. SwiftUI has
-            // no first-class "timer-driven width" primitive in a widget,
-            // so we use the system `ProgressView(timerInterval:)` and tint
-            // it. The native bar already has rounded ends.
+            // The only kind of bar that keeps moving without the app running.
             ProgressView(
                 timerInterval: timerStart...context.state.restTimerEndDate,
-                countsDown: false
+                countsDown: false,
+                label: { EmptyView() },
+                currentValueLabel: { EmptyView() }
             )
-            .tint(WidgetDesign.Color.brick1)
+            .tint(WidgetDesign.palette.accent)
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 14)
-        .activityBackgroundTint(WidgetDesign.Color.background)
-        .activitySystemActionForegroundColor(WidgetDesign.Color.brick2)
-    }
-
-    @ViewBuilder
-    private var setSummariesRow: some View {
-        let currentIndex = context.state.setNumber - 1
-        SetSummariesFlow(horizontalSpacing: 10, verticalSpacing: 4) {
-            ForEach(Array(context.state.setSummaries.enumerated()), id: \.offset) { index, summary in
-                if index == currentIndex {
-                    Text(summary.label)
-                        .font(WidgetDesign.Typo.mono(12, .bold))
-                        .foregroundColor(WidgetDesign.Color.brick2)
-                        .lineLimit(1)
-                } else if summary.isCompleted {
-                    Text(summary.label)
-                        .font(WidgetDesign.Typo.mono(11))
-                        .foregroundColor(WidgetDesign.Color.textTertiary)
-                        .lineLimit(1)
-                } else {
-                    Text(summary.label)
-                        .font(WidgetDesign.Typo.mono(11))
-                        .foregroundColor(WidgetDesign.Color.textSecondary)
-                        .lineLimit(1)
-                }
-            }
-        }
+        .activityChrome()
     }
 
     private var timerStart: Date {

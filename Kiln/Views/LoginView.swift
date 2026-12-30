@@ -9,101 +9,59 @@ struct LoginView: View {
     private var canConnect: Bool { !apiKey.trimmingCharacters(in: .whitespaces).isEmpty && !isLoading }
 
     var body: some View {
-        VStack(spacing: DesignSystem.Spacing.xl) {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
             Spacer()
 
-            // Branding
-            VStack(spacing: DesignSystem.Spacing.md) {
-                ZStack {
-                    BrickFill(cornerRadius: 6)
-                        .frame(width: 96, height: 42)
-                        .mortarShadow()
-                    Text("K")
-                        .font(DesignSystem.Typography.display(32))
-                        .foregroundStyle(DesignSystem.Colors.brickText)
-                }
+            ThemeStore.shared.theme.wordmark("Kiln", width: 260)
 
-                Text("Kiln")
-                    .font(DesignSystem.Typography.display(56))
-                    .foregroundStyle(DesignSystem.Colors.ink)
-            }
-
-            // Tagline (metaphor)
             Text("You're firing yourself in the kiln and becoming hard as a brick.")
-                .font(DesignSystem.Typography.serifItalic(14))
-                .foregroundStyle(DesignSystem.Colors.ink3)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
+                .font(DesignSystem.Typography.sans(18, weight: .semibold))
+                .foregroundStyle(DesignSystem.Colors.ink2)
 
-            // Input + Button
-            VStack(spacing: DesignSystem.Spacing.md) {
+            Spacer()
+
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.card) {
                 Text("Enter your API key to begin.")
-                    .font(DesignSystem.Typography.helper)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink3)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 16)
 
                 TextField("API key", text: $apiKey, prompt: Text("API key").foregroundStyle(DesignSystem.Colors.ink3))
                     .textContentType(.password)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
-                    .font(DesignSystem.Typography.mono(14, weight: .regular))
+                    .font(DesignSystem.Typography.body)
                     .foregroundStyle(DesignSystem.Colors.ink)
-                    .tint(DesignSystem.Colors.brick1)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(
-                        RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                            .fill(DesignSystem.Colors.card)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                            .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                    )
+                    .tint(DesignSystem.Colors.accent)
+                    .padding(.horizontal, 20)
+                    .frame(height: 56)
+                    .card(cornerRadius: DesignSystem.CornerRadius.button)
                     .focused($isFieldFocused)
+
+                if let error = authService.errorMessage {
+                    Text(error)
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundStyle(DesignSystem.Colors.danger)
+                }
 
                 Button {
                     let trimmed = apiKey.trimmingCharacters(in: .whitespaces)
-                    Task {
-                        await authService.login(apiKey: trimmed)
-                    }
+                    Task { await authService.login(apiKey: trimmed) }
                 } label: {
                     HStack(spacing: DesignSystem.Spacing.sm) {
                         if isLoading {
-                            ProgressView()
-                                .tint(DesignSystem.Colors.brickText)
+                            ProgressView().tint(DesignSystem.Colors.onAccent)
                         }
                         Text(isLoading ? "Connecting..." : "Connect")
-                            .font(DesignSystem.Typography.buttonLarge)
-                            .foregroundStyle(DesignSystem.Colors.brickText)
                     }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .background(
-                        BrickButtonBackground(cornerRadius: DesignSystem.CornerRadius.button)
-                    )
-                    .opacity(canConnect ? 1 : 0.5)
-                    .mortarShadow()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.primary)
                 .disabled(!canConnect)
-
-                // Error message
-                if let error = authService.errorMessage {
-                    Text(error)
-                        .font(DesignSystem.Typography.helper)
-                        .foregroundStyle(DesignSystem.Colors.red)
-                        .multilineTextAlignment(.center)
-                }
             }
-            .padding(.horizontal, DesignSystem.Spacing.xl)
-
-            Spacer()
-            Spacer()
         }
-        .brickWallBackground()
-        .onTapGesture {
-            isFieldFocused = false
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, DesignSystem.Spacing.lg)
+        .padding(.bottom, DesignSystem.Spacing.md)
+        .screenBackground()
+        .onTapGesture { isFieldFocused = false }
     }
 }

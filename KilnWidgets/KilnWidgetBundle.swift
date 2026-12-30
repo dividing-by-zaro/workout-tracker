@@ -42,7 +42,7 @@ struct WorkoutLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: "flame.fill")
-                    .foregroundColor(Color("WidgetPrimary"))
+                    .foregroundStyle(WidgetDesign.palette.accent)
             } compactTrailing: {
                 if context.state.isRestTimerActive {
                     Text(timerInterval: context.state.restTimerEndDate.addingTimeInterval(-Double(context.state.restTotalSeconds))...context.state.restTimerEndDate, countsDown: true)
@@ -54,7 +54,7 @@ struct WorkoutLiveActivity: Widget {
                 }
             } minimal: {
                 Image(systemName: "flame.fill")
-                    .foregroundColor(Color("WidgetPrimary"))
+                    .foregroundStyle(WidgetDesign.palette.accent)
             }
         }
     }

@@ -11,9 +11,10 @@ struct ProfileChartsSection: View {
     @State private var showingCreate = false
 
     var body: some View {
-        VStack(spacing: DesignSystem.Spacing.lg) {
+        VStack(spacing: DesignSystem.Spacing.card) {
             sectionHeader
-                .padding(.horizontal, DesignSystem.Spacing.md)
+                .padding(.leading, DesignSystem.Spacing.page + 4)
+                .padding(.trailing, DesignSystem.Spacing.page - 10)
 
             ForEach(configs) { config in
                 CustomChartCard(
@@ -22,7 +23,7 @@ struct ProfileChartsSection: View {
                     onEdit: { editingConfig = config },
                     onDelete: { delete(config) }
                 )
-                .padding(.horizontal, DesignSystem.Spacing.md)
+                .padding(.horizontal, DesignSystem.Spacing.page)
             }
         }
         .sheet(isPresented: $showingCreate) {
@@ -56,26 +57,20 @@ struct ProfileChartsSection: View {
     private var sectionHeader: some View {
         HStack(spacing: DesignSystem.Spacing.sm) {
             Text("Custom graphs")
-                .font(DesignSystem.Typography.sans(13, weight: .semibold))
+                .font(DesignSystem.Typography.sans(20, weight: .semibold))
                 .foregroundStyle(DesignSystem.Colors.ink)
             Spacer()
             Button {
                 showingCreate = true
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 12))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(DesignSystem.Colors.ink)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                            .fill(DesignSystem.Colors.card)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                            .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                    )
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("New graph")
         }
     }
 

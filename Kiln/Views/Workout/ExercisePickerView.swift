@@ -44,19 +44,21 @@ struct ExercisePickerView: View {
                         } label: {
                             HStack(spacing: DesignSystem.Spacing.sm) {
                                 Image(systemName: "plus")
-                                    .font(.system(size: 13, weight: .regular))
+                                    .font(.system(size: 13, weight: .medium))
                                     .foregroundStyle(DesignSystem.Colors.ink2)
                                 Text("Create \"\(searchText)\"")
                                     .font(DesignSystem.Typography.button)
-                                    .foregroundStyle(DesignSystem.Colors.brick1)
+                                    .foregroundStyle(DesignSystem.Colors.accent)
                                 Spacer()
                             }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
+                            .padding(.horizontal, DesignSystem.Spacing.page)
+                            .padding(.vertical, 15)
                         }
                         .buttonStyle(.plain)
-                        Divider()
-                            .background(DesignSystem.Colors.hair)
+                        Rectangle()
+                            .fill(DesignSystem.Colors.hairline)
+                            .frame(height: 1)
+                            .padding(.horizontal, DesignSystem.Spacing.page)
                     }
 
                     ForEach(filteredExercises) { exercise in
@@ -66,27 +68,26 @@ struct ExercisePickerView: View {
                         } label: {
                             HStack {
                                 Text(exercise.name)
-                                    .font(DesignSystem.Typography.sans(14, weight: .regular))
+                                    .font(DesignSystem.Typography.sans(18, weight: .semibold))
                                     .foregroundStyle(DesignSystem.Colors.ink)
                                 Spacer()
                                 Text(exercise.resolvedEquipmentType.displayName)
-                                    .font(DesignSystem.Typography.helper)
+                                    .font(DesignSystem.Typography.caption)
                                     .foregroundStyle(DesignSystem.Colors.ink3)
                             }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
+                            .padding(.horizontal, DesignSystem.Spacing.page)
+                            .padding(.vertical, 15)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        Divider()
-                            .background(DesignSystem.Colors.hair)
+                        Rectangle()
+                            .fill(DesignSystem.Colors.hairline)
+                            .frame(height: 1)
+                            .padding(.horizontal, DesignSystem.Spacing.page)
                     }
                 }
             }
-            .background(
-                DesignSystem.Colors.bg.ignoresSafeArea()
-            )
-            .brickWallBackground()
+            .screenBackground()
             .searchable(text: $searchText, prompt: "Search exercises")
             .navigationTitle("Select Exercise")
             .navigationBarTitleDisplayMode(.inline)
@@ -118,6 +119,7 @@ struct ExercisePickerView: View {
                 Section("Exercise Name") {
                     TextField("Exercise name", text: $newExerciseName, prompt: Text("Exercise name").foregroundStyle(DesignSystem.Colors.ink3))
                 }
+                .themedRows()
                 Section("Equipment Type") {
                     Picker("Equipment", selection: $newEquipmentType) {
                         ForEach(EquipmentType.allCases, id: \.self) { type in
@@ -126,11 +128,13 @@ struct ExercisePickerView: View {
                     }
                     .pickerStyle(.menu)
                 }
+                .themedRows()
                 if let duplicateNewExercise {
                     Section {
                         Text("\(duplicateNewExercise.name) (\(duplicateNewExercise.resolvedEquipmentType.displayName)) already exists.")
-                            .foregroundStyle(DesignSystem.Colors.brick2)
+                            .foregroundStyle(DesignSystem.Colors.danger)
                     }
+                    .themedRows()
                 }
                 Section("Body Part") {
                     Picker("Body Part", selection: $newBodyPart) {
@@ -140,7 +144,9 @@ struct ExercisePickerView: View {
                     }
                     .pickerStyle(.menu)
                 }
+                .themedRows()
             }
+            .themedForm()
             .navigationTitle("New Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -167,7 +173,7 @@ struct ExercisePickerView: View {
                         dismiss()
                     }
                     .font(DesignSystem.Typography.button)
-                    .foregroundStyle(DesignSystem.Colors.brick2)
+                    .foregroundStyle(DesignSystem.Colors.accent)
                     .disabled(trimmedNewExerciseName.isEmpty || duplicateNewExercise != nil)
                 }
             }

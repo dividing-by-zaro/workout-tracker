@@ -3,95 +3,73 @@ import SwiftData
 
 struct StartWorkoutView: View {
     @Environment(WorkoutSessionManager.self) private var sessionManager
+    @Environment(WorkoutChatService.self) private var chat
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \WorkoutTemplate.lastUsedAt, order: .reverse) private var templates: [WorkoutTemplate]
     @Query(filter: #Predicate<Workout> { !$0.isInProgress }) private var completedWorkouts: [Workout]
     @State private var showTemplateEditor = false
     @State private var editingTemplate: WorkoutTemplate?
+    @State private var detailTemplate: WorkoutTemplate?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
-                HStack(alignment: .center) {
-                    Text("Workouts")
-                        .font(DesignSystem.Typography.h1Display)
-                        .foregroundStyle(DesignSystem.Colors.ink)
-
-                    Spacer()
-
-                    Button {
-                        showTemplateEditor = true
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 14, weight: .regular))
-                            .foregroundStyle(DesignSystem.Colors.ink)
-                            .frame(width: 34, height: 34)
-                            .background(DesignSystem.Colors.card)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .stroke(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                            }
-                    }
-                }
-                .padding(.horizontal, DesignSystem.Spacing.padPage)
-
-                WorkoutChatButton(title: "Describe a workout")
-                    .padding(.horizontal, DesignSystem.Spacing.padCardOuter)
-
-                if templates.isEmpty {
-                    Text("No templates yet. Lay your first one.")
-                        .font(DesignSystem.Typography.italicBody)
-                        .foregroundStyle(DesignSystem.Colors.ink3)
-                        .padding(.horizontal, DesignSystem.Spacing.padCardOuter)
-                } else {
-                    LazyVStack(spacing: DesignSystem.Spacing.gapCard) {
-                        ForEach(templates) { template in
-                            let historySummary = WorkoutHistoryService.templateSummary(
-                                for: template.name,
-                                in: completedWorkouts
-                            )
-                            let lastCompletedAt = completedWorkouts
-                                .filter { $0.templateId == template.id }
-                                .compactMap(\.completedAt)
-                                .max()
-                            TemplateCardView(
-                                template: template,
-                                averageDuration: historySummary.averageDuration,
-                                timesCompleted: historySummary.workoutCount,
-                                lastCompletedAt: lastCompletedAt,
-                                onStart: {
-                                    sessionManager.startWorkout(from: template, context: modelContext)
-                                }
-                            )
-                            .contextMenu {
-                                Button {
-                                    editingTemplate = template
-                                } label: {
-                                    Label("Edit", systemImage: DesignSystem.Icon.edit)
-                                }
-                                Button(role: .destructive) {
-                                    modelContext.delete(template)
-                                    try? modelContext.save()
-                                } label: {
-                                    Label("Delete", systemImage: DesignSystem.Icon.delete)
-                                }
-                            }
-                        }
-                    }
-                    .padding(.horizontal, DesignSystem.Spacing.padCardOuter)
-                }
-
-                Color.clear.frame(height: DesignSystem.Spacing.tabBarClearance)
-            }
-            .padding(.vertical, DesignSystem.Spacing.md)
-        }
-        .brickWallBackground()
+        ThemeStore.shared.theme.workoutsScreen(WorkoutsScreenModel(
+            templates: templates.map(model),
+            newTemplate: { showTemplateEditor = true },
+            openChat: { chat.isPresented = true }
+        ))
         .sheet(isPresented: $showTemplateEditor) {
             TemplateEditorView()
         }
         .sheet(item: $editingTemplate) { template in
             TemplateEditorView(existingTemplate: template)
         }
+        .sheet(item: $detailTemplate) { template in
+            TemplateDetailSheet(
+                template: template,
+                summary: model(template).summary,
+                timesCompleted: WorkoutHistoryService.templateSummary(for: template.name, in: completedWorkouts).workoutCount,
+                onStart: { start(template) }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
     }
+
+    private func model(_ template: WorkoutTemplate) -> WorkoutsScreenModel.Template {
+        let lastCompletedAt = completedWorkouts
+            .filter { $0.templateId == template.id }
+            .compactMap(\.completedAt)
+            .max()
+        return WorkoutsScreenModel.Template(
+            id: template.id,
+            name: template.name,
+            kind: WorkoutKind(exercises: template.exercises.compactMap(\.exercise)),
+            exerciseCount: template.exercises.count,
+            averageDuration: WorkoutHistoryService.templateSummary(for: template.name, in: completedWorkouts).averageDuration,
+            lastDone: lastCompletedAt.map(relativeUsageLabel),
+            start: { start(template) },
+            showDetails: { detailTemplate = template },
+            edit: { editingTemplate = template },
+            delete: {
+                modelContext.delete(template)
+                try? modelContext.save()
+            }
+        )
+    }
+
+    private func start(_ template: WorkoutTemplate) {
+        sessionManager.startWorkout(from: template, context: modelContext)
+    }
+}
+
+private func relativeUsageLabel(_ date: Date) -> String {
+    let calendar = Calendar.current
+    let startOfToday = calendar.startOfDay(for: .now)
+    let startOfDate = calendar.startOfDay(for: date)
+    let days = calendar.dateComponents([.day], from: startOfDate, to: startOfToday).day ?? 0
+    if days == 0 { return "today" }
+    if days == 1 { return "yesterday" }
+    if days < 30 { return "\(days) days ago" }
+    let months = days / 30
+    return months == 1 ? "1 month ago" : "\(months) months ago"
 }

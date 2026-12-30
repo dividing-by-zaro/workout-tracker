@@ -5,42 +5,30 @@ struct CompleteView: View {
     let context: ActivityViewContext<WorkoutActivityAttributes>
 
     var body: some View {
-        VStack(spacing: 8) {
-            Spacer()
+        HStack(spacing: 14) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(WidgetDesign.palette.onAccent)
+                .frame(width: 48, height: 48)
+                .background(WidgetDesign.palette.accent, in: .circle)
 
-            // Three small bricks instead of the flame icon.
-            HStack(spacing: 4) {
-                BrickFill(cornerRadius: 4).frame(width: 28, height: 14)
-                BrickFill(cornerRadius: 4).frame(width: 28, height: 14)
-                BrickFill(cornerRadius: 4).frame(width: 28, height: 14)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("All sets done")
+                    .font(WidgetDesign.display(24))
+                    .tracking(-0.9)
+                    .foregroundStyle(WidgetDesign.palette.ink)
+                HStack(spacing: 6) {
+                    Text(context.attributes.workoutName).lineLimit(1)
+                    Text(context.attributes.workoutStartedAt, style: .timer)
+                }
+                .font(WidgetDesign.text(14, .semibold))
+                .foregroundStyle(WidgetDesign.palette.ink2)
+                Text("Tap to open the app and finish")
+                    .font(WidgetDesign.text(13))
+                    .foregroundStyle(WidgetDesign.palette.ink3)
             }
-            .mortarShadow()
-
-            Text("All Sets Complete")
-                .font(WidgetDesign.Typo.display(22))
-                .foregroundColor(WidgetDesign.Color.textPrimary)
-
-            HStack(spacing: 6) {
-                Text(context.attributes.workoutName)
-                    .font(WidgetDesign.Typo.sans(13, .medium))
-                Text("·")
-                    .font(WidgetDesign.Typo.sans(13))
-                Text(context.attributes.workoutStartedAt, style: .timer)
-                    .font(WidgetDesign.Typo.mono(13))
-            }
-            .foregroundColor(WidgetDesign.Color.textSecondary)
-
-            Text("Tap to open app and finish")
-                .font(WidgetDesign.Typo.sans(11))
-                .italic()
-                .foregroundColor(WidgetDesign.Color.textSecondary)
-
-            Spacer()
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .padding(.horizontal, 14)
-        .activityBackgroundTint(WidgetDesign.Color.background)
-        .activitySystemActionForegroundColor(WidgetDesign.Color.brick2)
+        .activityChrome()
     }
 }

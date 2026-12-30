@@ -11,11 +11,11 @@ struct TemplateExerciseRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(templateExercise.exercise?.name ?? "Unknown")
-                    .font(DesignSystem.Typography.sans(14, weight: .regular))
+                    .font(DesignSystem.Typography.sans(16, weight: .medium))
                     .foregroundStyle(DesignSystem.Colors.ink)
                 if let exercise = templateExercise.exercise {
                     Text(exercise.resolvedEquipmentType.displayName)
-                        .font(DesignSystem.Typography.helper)
+                        .font(DesignSystem.Typography.caption)
                         .foregroundStyle(DesignSystem.Colors.ink3)
                 }
             }
@@ -28,11 +28,11 @@ struct TemplateExerciseRow: View {
             ) {
                 HStack(spacing: 0) {
                     Text("\(templateExercise.defaultSets)")
-                        .font(DesignSystem.Typography.mono(13, weight: .semibold))
+                        .font(DesignSystem.Typography.number(15, weight: .semibold))
                         .foregroundStyle(DesignSystem.Colors.ink2)
                         .monospacedDigit()
                     Text(" \u{00D7} sets")
-                        .font(DesignSystem.Typography.sans(13, weight: .regular))
+                        .font(DesignSystem.Typography.sans(15, weight: .medium))
                         .foregroundStyle(DesignSystem.Colors.ink2)
                 }
             }

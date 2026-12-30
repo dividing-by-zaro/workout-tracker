@@ -20,14 +20,15 @@ struct TemplateEditorView: View {
             Form {
                 Section("Template Name") {
                     TextField("e.g. Push Day", text: $name, prompt: Text("e.g. Push Day").foregroundStyle(DesignSystem.Colors.ink3))
-                        .font(DesignSystem.Typography.sans(15, weight: .regular))
+                        .font(DesignSystem.Typography.sans(17, weight: .medium))
                         .foregroundStyle(DesignSystem.Colors.ink)
                 }
+                .themedRows()
 
                 Section("Exercises") {
                     if templateExercises.isEmpty {
                         Text("No exercises added yet")
-                            .font(DesignSystem.Typography.italicBody)
+                            .font(DesignSystem.Typography.body)
                             .foregroundStyle(DesignSystem.Colors.ink3)
                     } else {
                         ForEach(templateExercises) { te in
@@ -49,15 +50,15 @@ struct TemplateEditorView: View {
                     } label: {
                         Label("Add Exercise", systemImage: "plus")
                             .font(DesignSystem.Typography.button)
-                            .foregroundStyle(DesignSystem.Colors.brick2)
+                            .foregroundStyle(DesignSystem.Colors.accent)
                     }
                 }
+                .themedRows()
             }
-            .scrollContentBackground(.hidden)
-            .background(DesignSystem.Colors.bg)
+            .themedForm()
             .navigationTitle(existingTemplate == nil ? "New Template" : "Edit Template")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(DesignSystem.Colors.bg, for: .navigationBar)
+            .toolbarBackground(DesignSystem.Colors.background, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -71,7 +72,7 @@ struct TemplateEditorView: View {
                         dismiss()
                     }
                     .font(DesignSystem.Typography.button)
-                    .foregroundStyle(DesignSystem.Colors.brick2)
+                    .foregroundStyle(DesignSystem.Colors.accent)
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }

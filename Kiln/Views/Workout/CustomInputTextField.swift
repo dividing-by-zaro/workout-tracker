@@ -1,9 +1,27 @@
 import SwiftUI
 import UIKit
 
+/// Shows its number at full size, and smaller only when it wouldn't fit. UIKit's own
+/// `adjustsFontSizeToFitWidth` also shrinks numbers that do fit.
+private final class NumberTextField: UITextField {
+    var fittingWidth: CGFloat = 0 { didSet { fitFont() } }
+    override var text: String? { didSet { fitFont() } }
+
+    /// Not done during layout, because changing the font asks for another layout.
+    private func fitFont() {
+        let fullSize = DesignSystem.Typography.uiNumber(30)
+        let textWidth = ((text ?? "") as NSString).size(withAttributes: [.font: fullSize]).width
+        let scale = textWidth > 0 ? min(1, (fittingWidth - 4) / textWidth) : 1
+        let size = (fullSize.pointSize * scale).rounded(.down)
+        if font?.pointSize != size { font = fullSize.withSize(size) }
+    }
+}
+
 struct CustomInputTextField: UIViewRepresentable {
     @Binding var value: Double?
     let placeholder: String
+    let accessibilityLabel: String
+    let width: CGFloat
     let config: NumericKeyboardConfig
     var onValueChanged: (() -> Void)? = nil
     var textColor: Color = DesignSystem.Colors.ink
@@ -15,17 +33,13 @@ struct CustomInputTextField: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UITextField {
-        let textField = UITextField()
-        textField.attributedPlaceholder = NSAttributedString(
-            string: placeholder,
-            attributes: [.foregroundColor: UIColor(placeholderColor)]
-        )
+        let textField = NumberTextField()
+        textField.font = DesignSystem.Typography.uiNumber(30)
+        textField.fittingWidth = width
         textField.borderStyle = .none
         textField.textAlignment = .center
-        textField.font = UIFont.monospacedSystemFont(ofSize: 15, weight: .bold)
-        textField.textColor = UIColor(textColor)
+        textField.accessibilityLabel = accessibilityLabel
         textField.delegate = context.coordinator
-        textField.tintColor = UIColor(DesignSystem.Colors.brick1)
         textField.setContentHuggingPriority(.defaultHigh, for: .horizontal)
 
         let hostingController = makeKeyboardHostingController(for: textField, coordinator: context.coordinator)
@@ -42,6 +56,13 @@ struct CustomInputTextField: UIViewRepresentable {
     }
 
     func updateUIView(_ textField: UITextField, context: Context) {
+        textField.textColor = UIColor(textColor)
+        textField.tintColor = UIColor(textColor)
+        textField.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: UIColor(placeholderColor), .font: DesignSystem.Typography.uiNumber(16)]
+        )
+
         // Only sync from binding when not actively editing
         guard !textField.isFirstResponder else { return }
         if let v = value {
@@ -213,11 +234,11 @@ struct CustomInputTextField: UIViewRepresentable {
 struct NumericInputField: View {
     @Binding var value: Double?
     let placeholder: String
+    let accessibilityLabel: String
     var incrementStep: Double = 1.0
     var onValueChanged: (() -> Void)? = nil
     var textColor: Color = DesignSystem.Colors.ink
     var placeholderColor: Color = DesignSystem.Colors.ink3
-    var showUnderline: Bool = true
     var width: CGFloat = 56
     var allowsNegative: Bool = false
 
@@ -225,6 +246,8 @@ struct NumericInputField: View {
         CustomInputTextField(
             value: $value,
             placeholder: placeholder,
+            accessibilityLabel: accessibilityLabel,
+            width: width,
             config: NumericKeyboardConfig(
                 showDecimalKey: true,
                 incrementStep: incrementStep,
@@ -234,25 +257,18 @@ struct NumericInputField: View {
             textColor: textColor,
             placeholderColor: placeholderColor
         )
-        .frame(width: width, height: 30)
-        .overlay(alignment: .bottom) {
-            if showUnderline {
-                Rectangle()
-                    .fill(DesignSystem.Colors.ink)
-                    .frame(height: 1.5)
-            }
-        }
+        .frame(width: width, height: 48)
     }
 }
 
 struct IntInputField: View {
     @Binding var value: Int?
     let placeholder: String
+    let accessibilityLabel: String
     var incrementStep: Double = 1.0
     var onValueChanged: (() -> Void)? = nil
     var textColor: Color = DesignSystem.Colors.ink
     var placeholderColor: Color = DesignSystem.Colors.ink3
-    var showUnderline: Bool = true
     var width: CGFloat = 56
 
     private var doubleBinding: Binding<Double?> {
@@ -266,6 +282,8 @@ struct IntInputField: View {
         CustomInputTextField(
             value: doubleBinding,
             placeholder: placeholder,
+            accessibilityLabel: accessibilityLabel,
+            width: width,
             config: NumericKeyboardConfig(
                 showDecimalKey: false,
                 incrementStep: incrementStep
@@ -274,13 +292,6 @@ struct IntInputField: View {
             textColor: textColor,
             placeholderColor: placeholderColor
         )
-        .frame(width: width, height: 30)
-        .overlay(alignment: .bottom) {
-            if showUnderline {
-                Rectangle()
-                    .fill(DesignSystem.Colors.ink)
-                    .frame(height: 1.5)
-            }
-        }
+        .frame(width: width, height: 48)
     }
 }

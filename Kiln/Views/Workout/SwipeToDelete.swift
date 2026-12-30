@@ -7,7 +7,7 @@ struct SwipeToDelete<Content: View>: View {
     @State private var offset: CGFloat = 0
     @State private var showingDelete = false
 
-    private let deleteWidth: CGFloat = 70
+    private let deleteWidth: CGFloat = 86
 
     var body: some View {
         ZStack(alignment: .trailing) {
@@ -22,12 +22,12 @@ struct SwipeToDelete<Content: View>: View {
                 } label: {
                     Text("Delete")
                         .font(DesignSystem.Typography.button)
-                        .foregroundStyle(DesignSystem.Colors.brickText)
-                        .frame(width: deleteWidth)
+                        .foregroundStyle(DesignSystem.Colors.onDanger)
+                        .frame(width: deleteWidth - 6)
                         .frame(maxHeight: .infinity)
-                        .background(DesignSystem.Colors.red)
+                        .background(DesignSystem.Colors.danger)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.brick))
+                .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.row))
             }
 
             // Main content

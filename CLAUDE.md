@@ -24,7 +24,7 @@
 - **WorkoutSyncService**: `@MainActor @Observable` class handling device→server workout sync. Uploads completed workouts via `POST /api/workouts` (idempotent, deduped by `local_id`). Tracks synced workout IDs in UserDefaults (`syncedWorkoutIds`). Bulk sync on launch via `syncAllPending(context:)`, per-workout sync on finish via `WorkoutSessionManager.syncService`. Profile shows sync status (pending count vs backed up). Backend stores workouts in MongoDB `workouts` collection with embedded exercises/sets; exercises deduped in `exercises` collection. Edit sync: `markWorkoutEdited()` + `updateWorkout()` sends `PUT /api/workouts/{local_id}` on WorkoutEditView dismiss. Delete sync: `markWorkoutDeleted()` + `deleteWorkoutFromServer()` sends `DELETE /api/workouts/{local_id}` on HistoryListView delete. Pending edits/deletes tracked in UserDefaults (`pendingEditWorkoutIds`, `pendingDeleteWorkoutIds`) and retried in `syncAllPending()`. Delete supersedes edit (deduplication). On launch, `syncAllPending` reconciles with server via `GET /api/workouts/ids`: rebuilds `syncedWorkoutIds` from server truth, deletes server-side orphans (workouts on server but not on device), uploads missing workouts. Client-authoritative — device state always wins.
 - **AuthService**: `@MainActor @Observable` class managing authentication state. Stores API key in iOS Keychain via `KeychainService`, caches user profile in UserDefaults. Auth gate in `KilnApp.swift` conditionally renders `LoginView` or `ContentView`. On launch, checks Keychain for stored key and silently validates with backend; falls back to cached profile if offline. Per-user API keys replace the shared build-time `TIMER_BACKEND_API_KEY`.
 - **KeychainService**: `enum` with static methods (`save`/`load`/`delete`/`upgradeAccessibility`) wrapping Security framework. Service name `app.izaro.kiln`, account-based key lookup. Items use `kSecAttrAccessibleAfterFirstUnlock` so lock screen intents can read the API key for backend timer calls; `TimerBackendService.init` migrates older when-unlocked items.
-- **LoginView**: Branded splash/login screen with fire light theme (grain background, flame icon, API key text field, Connect button). Shown when no valid API key is stored.
+- **LoginView**: Login screen with wordmark, API key text field and Connect button. Shown when no valid API key is stored.
 - **SwiftData @Model** objects bound directly to views via `@Bindable` and `@Query` — no classical ViewModel layer. `@Bindable` field edits funnel through `WorkoutSessionManager.handleSetValueChange(...)` which schedules a debounced save and syncs Live Activity state when the edited set is the current one.
 - **TabView** with `selection` binding and `.tag()` — 4 tabs: Workouts (0), History (1), Exercises (2), Profile (3), plus a Chat button that opens a sheet over the current tab. Supports deep link tab switching from Live Activity via `onOpenURL`.
 - **Exercise History Browser**: `ExerciseListView` shows all exercises alphabetically via `@Query(sort: \Exercise.name)` with `.searchable()` filtering. `ExerciseHistoryView` queries all finished workouts and filters in-memory by `exercise.id` (UUID) to find matching `WorkoutExercise` entries — avoids SwiftData `#Predicate` limitations with relationship traversal. Displays workout session cards with equipment-type-aware set formatting (mirrors `WorkoutDetailView.setDetailLabel` logic).
@@ -36,7 +36,7 @@
 - **Intent split pattern**: Shared struct declarations in `Kiln/Shared/`, app-target `perform()` with real logic in `Kiln/Intents/`, widget-target stubs in `KilnWidgets/`. Widget extension cannot access SwiftData.
 - **Template diff & update**: `TemplateDiff` struct compares workout exercises vs template exercises by `Exercise.id` (added/removed/moved counts). End-workout overlay conditionally shows "Finish & Update Template" button when exercises differ from the source template. `finishAndUpdateTemplate(context:)` replaces all `TemplateExercise` objects on the template with the workout's current exercise list.
 - **Exercise reorder**: `ExerciseReorderView` provides drag-and-drop reordering of exercises during an active workout via a sheet.
-- **Celebration screen**: `CelebrationData` struct snapshots workout stats (volume, sets, reps, distance, duration, workout count ordinal) at finish time. `CelebrationView` presented as `.fullScreenCover` on `ContentView` via `sessionManager.celebrationData`. Adaptive stat display uses `EquipmentType.tracksWeight/tracksReps/tracksDistance`. Ember particle animation via SwiftUI `Canvas` + `TimelineView`.
+- **Celebration screen**: `CelebrationData` struct snapshots workout stats (volume, sets, reps, distance, duration, workout count ordinal) at finish time. `CelebrationView` presented as `.fullScreenCover` on `ContentView` via `sessionManager.celebrationData`. Adaptive stat display uses `EquipmentType.tracksWeight/tracksReps/tracksDistance`. The theme draws it (`finishScreen`).
 - **Notes on workouts and exercises**: `Exercise.notes` is shared across every workout that uses the exercise; `Workout.notes` is per-instance. `NotesSection` (inline display + pencil button → sheet with `TextEditor`) is wired into `ActiveWorkoutView` header (workout notes), `ExerciseCardView` (exercise notes, in-active-workout), and `ExerciseHistoryView` (exercise notes, Exercises tab). On `startWorkout(from:template:)`, workout notes are carried forward from the most recent completed workout with the same `templateId` so the prior message to future-self is pre-filled. Notes flow into the sync payload (`notes` at workout level, `exercise_notes` at exercise level) and are persisted to MongoDB (`workouts.notes`, `workouts.exercises[].exercise_notes`, `exercises.notes`). Exercise-note edits outside an active workout call `WorkoutSyncService.syncExerciseMetadataChange(for:in:)`, which re-uploads the most recent synced workout that uses the exercise so the server's `exercises` collection picks up the change. Notes are intentionally NOT displayed in `WorkoutDetailView` history.
 - **Chat**: `WorkoutChatView` is a sheet hosted by `ContentView`, opened from the Chat item in the tab bar or a `WorkoutChatButton`. It can do everything the user can do in the app. `POST /api/chat/workout` is stateless and never writes: each turn `WorkoutChatService` (app-level `@Observable`) sends the conversation, a `ChatSnapshot` of all local data, and whatever hasn't been applied yet. The reply holds a `WorkoutDraft` (a whole new workout or template) and/or `ChatChange`s (edits to existing things), previewed on cards and applied only on tap. `ChatChangeApplier` first validates that everything still exists, refuses stale proposals as a whole, then applies them through the same services the screens use. Changes that start or end a session run after the sheet has closed.
 - **Chat refs**: the model sees short refs (e12, w3, s40) from `ChatRefTable`, never UUIDs. The backend names objects it proposes n1, n2, …; the phone maps them to the UUIDs it creates.
@@ -70,7 +70,7 @@ Kiln/
 │   ├── NotesSection.swift         # Reusable inline notes display + NotesEditorSheet (TextEditor sheet)
 │   ├── Exercises/                 # ExerciseListView, ExerciseHistoryView
 │   ├── Workout/                   # StartWorkoutView, ActiveWorkoutView, SetRowView,
-│   │                              #   ExerciseCardView, TemplateCardView, RestTimerView,
+│   │                              #   ExerciseCardView, TemplateDetailSheet, RestTimerView,
 │   │                              #   ExercisePickerView, ExerciseReorderView, SwipeToDelete,
 │   │                              #   NumericKeyboardView, CustomInputTextField, CelebrationView
 │   ├── Templates/                 # TemplateEditorView, TemplateExerciseRow
@@ -81,10 +81,11 @@ Kiln/
 │                                  #   LiveActivityCache, NotificationService, AlertSoundService,
 │                                  #   TimerBackendService, CSVImportService, PreFillService,
 │                                  #   AuthService, KeychainService, WorkoutSyncService
-├── Shared/                        # WorkoutActivityAttributes, WorkoutLiveActivityIntents (shared with widget)
+├── Shared/                        # ThemeTokens, WorkoutActivityAttributes, WorkoutLiveActivityIntents (shared with widget)
 ├── Intents/                       # WorkoutLiveActivityIntents+App (perform() bodies)
-├── Assets.xcassets/               # App icon + body part icons + brick_icon + noise_tile
-└── Design/                        # DesignSystem (colors, shadows, grain, corner radius, typography, spacing, icons)
+├── Assets.xcassets/               # App icon, body part icons, melt_* photos and grain, LaunchBackground
+├── Theme/                         # AppTheme (protocol, ThemeStore, part models), Melt/ (MeltTheme, MeltScreens, GooText)
+└── Design/                        # DesignSystem (theme-backed colors, type, radii; spacing; shared styles)
 
 timer-backend/
 ├── main.py              # FastAPI app: /api/me, /api/timer/schedule, /api/timer/cancel, /api/workouts (POST/PUT/DELETE), /api/workouts/status, /api/workouts/ids, /api/chat/workout, /api/sync-glade, /api/backup, /health
@@ -113,7 +114,7 @@ KilnWidgets/
 ├── Views/                         # SetView, TimerView, CompleteView (lock screen presentations),
 │                                  #   SetSummariesFlow (wrapping space-around Layout for the set row)
 ├── WorkoutLiveActivityIntents+Widget.swift  # Stub perform() bodies
-└── Assets.xcassets/               # 14 widget color sets (WidgetPrimary, WidgetBackground, WidgetTextTertiary, etc.) mirroring DesignSystem tokens
+└── Design/                        # WidgetDesign (reads the shared theme tokens)
 ```
 
 ## Key Decisions
@@ -129,10 +130,15 @@ KilnWidgets/
 - **EquipmentType** (9 cases) with `equipmentCategory` computed property mapping to 5 display categories: weightReps, repsOnly, duration, distance, weightDistance — used by Live Activity for adaptive input fields
 - **BodyPart** (9 cases) with custom PNG icons in asset catalog (template rendering mode for tint color)
 - Body part + equipment type are pre-enriched in the CSV — no runtime inference needed for imported data
-- **Theme**: Kiln v3 fired-clay light theme — parchment backgrounds, brick accent (brick1 #A64C34 → brick2 #9C3E26 gradient), warm ink text tones, grain texture overlay (multiply blend), warm-tinted shadows
-- **Text contrast**: every text color pair must meet WCAG AA (4.5:1) on the darkest surface it can sit on (bgDeeper brick wall #E8DFCE, mortar #E8DDC9). Use solid tokens (`ink2`/`ink3`, widget `textTertiary`) for de-emphasis rather than `.opacity()` on text; placeholders get an explicit `ink3` color.
-- **DesignSystem** expanded: 14 color tokens, Shadows (cardShadow, elevatedShadow), CornerRadius, GrainedBackground modifier (multiply blend, 0.12 opacity), CardGrainOverlay view (0.06 opacity)
-- Forced light mode via Info.plist `UIUserInterfaceStyle: Light` + `.preferredColorScheme(.light)`
+- **Theming** has three layers, so a new theme (e.g. "Collage") can look completely different without touching screens:
+  1. **Tokens** (`Kiln/Shared/ThemeTokens.swift`): `ThemeID`, `ThemePalette`, `ThemeFonts`. Compiled into the app and the widget. The selected `ThemeID` is stored in App Group UserDefaults (`theme`).
+  2. **Theme parts** (`Kiln/Theme/AppTheme.swift`): protocol `AppTheme` draws what differs in shape: background, tab bar, wordmark, Workouts screen, set row colors and connectors, rest timer, finish screen, profile header, weekly chart. Parts get plain models with closures, never services or SwiftData objects.
+  3. **Screens**: own data and logic, use `DesignSystem.*` and `ThemeStore.shared.theme`, and never check which theme is active.
+  To add a theme: add a `ThemeID` case and its tokens, conform a type in `Kiln/Theme/<Name>/`, return it from `ThemeID.theme`. `KilnTests/ThemeTests` checks fonts and contrast for every theme. There is no theme picker yet.
+- **Melt** (the only theme): charcoal and one bone color, dark mode, Inter Tight, grainy photos (`melt_*` assets, chosen by `WorkoutKind`). `GooText` melts Young Serif / Caprasimo outlines with a Canvas blur + alpha threshold; finished sets join through `MeltNeck`. No Canvas filters in the widget. Copy is sentence case, without brick metaphors.
+- **Fonts**: `Kiln/Resources/Fonts` (OFL, licences alongside), listed in `UIAppFonts` of both targets in `project.yml`.
+- **Text contrast**: every text color pair must meet WCAG AA (4.5:1) on every surface it can sit on, checked by `ThemeTests`. Use solid tokens (`ink2`/`ink3`) for de-emphasis rather than `.opacity()` on text; placeholders get an explicit `ink3` color.
+- Light or dark is set by the theme (`AppTheme.colorScheme`), applied in `KilnApp`. `LaunchBackground` colors the launch screen.
 - **Live Activity timer display**: `Text(timerInterval:countsDown:)` shows "1:--" on Simulator (reduced fidelity mode) — works correctly on real device. `ProgressView(timerInterval:countsDown:)` for auto-updating progress bar.
 - **Local notifications for rest timer**: `NotificationService` schedules a `UNTimeIntervalNotificationTrigger` with the user-selected custom sound when a set is completed. Fires reliably across foreground (via `willPresent` returning `[.sound]`), background, and killed states — single code path for the alert sound regardless of app state.
 - **Timer backend**: `timer-backend/` is a FastAPI microservice deployed on Coolify. Accepts timer schedule requests, sleeps for the duration, then sends APNS push-to-update to transition the Live Activity from timer view to next set view. In-memory timers + MongoDB for user profiles. Per-user API key auth (keys stored in `users` collection). Backend URL provided via `Secrets.xcconfig` → Info.plist → `Bundle.main`. API contracts in `specs/006-hybrid-timer-backend/contracts/timer-api.md` and `specs/007-user-auth/contracts/auth-api.md`.

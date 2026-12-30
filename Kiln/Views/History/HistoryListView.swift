@@ -15,29 +15,15 @@ struct HistoryListView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // Header
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("ALL SESSIONS")
-                        .font(DesignSystem.Typography.eyebrow)
-                        .tracking(2)
-                        .textCase(.uppercase)
-                        .foregroundStyle(DesignSystem.Colors.ink3)
-                    Text("History")
-                        .font(DesignSystem.Typography.h1Display)
-                        .foregroundStyle(DesignSystem.Colors.ink)
-                        .lineSpacing(0)
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 12)
-                .padding(.bottom, 16)
+                ScreenTitle("History")
 
                 if workouts.isEmpty {
                     VStack(spacing: 6) {
-                        Text("No bricks laid yet.")
-                            .font(DesignSystem.Typography.italicBody)
+                        Text("No workouts yet.")
+                            .font(DesignSystem.Typography.body)
                             .foregroundStyle(DesignSystem.Colors.ink3)
                         Text("Complete a workout to see it here.")
-                            .font(DesignSystem.Typography.helper)
+                            .font(DesignSystem.Typography.caption)
                             .foregroundStyle(DesignSystem.Colors.ink3)
                     }
                     .frame(maxWidth: .infinity)
@@ -65,11 +51,11 @@ struct HistoryListView: View {
 
                         Color.clear.frame(height: DesignSystem.Spacing.tabBarClearance)
                     }
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, DesignSystem.Spacing.page)
                 }
             }
         }
-        .brickWallBackground()
+        .screenBackground()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)

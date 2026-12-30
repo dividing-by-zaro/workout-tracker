@@ -33,7 +33,7 @@ struct CustomChartCard: View {
         return points.min(by: { abs($0.date.timeIntervalSince(selectedDate)) < abs($1.date.timeIntervalSince(selectedDate)) })
     }
 
-    private var accentColor: Color { DesignSystem.Colors.chartLine }
+    private var accentColor: Color { DesignSystem.Colors.accent }
 
     private var accentAreaGradient: LinearGradient {
         LinearGradient(
@@ -50,16 +50,8 @@ struct CustomChartCard: View {
             chart
             footer
         }
-        .padding(DesignSystem.Spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                .fill(DesignSystem.Colors.card)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-        )
-        .cardShadow()
+        .padding(20)
+        .card()
     }
 
     // MARK: - Header
@@ -68,11 +60,11 @@ struct CustomChartCard: View {
         HStack(alignment: .top, spacing: DesignSystem.Spacing.sm) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(config.exerciseName)
-                    .font(DesignSystem.Typography.sans(14, weight: .semibold))
+                    .font(DesignSystem.Typography.sans(20, weight: .semibold))
                     .foregroundStyle(DesignSystem.Colors.ink)
                     .lineLimit(1)
                 Text(config.metric.displayName)
-                    .font(DesignSystem.Typography.helper12)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink3)
             }
             Spacer()
@@ -105,7 +97,7 @@ struct CustomChartCard: View {
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(DesignSystem.Colors.ink3)
                     .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
@@ -115,13 +107,13 @@ struct CustomChartCard: View {
 
     private var rangeChip: some View {
         Text(config.range.displayName)
-            .font(DesignSystem.Typography.helper12)
+            .font(DesignSystem.Typography.caption)
             .foregroundStyle(DesignSystem.Colors.ink2)
             .padding(.horizontal, DesignSystem.Spacing.sm)
             .padding(.vertical, DesignSystem.Spacing.xs)
             .background(
                 RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                    .fill(DesignSystem.Colors.bgDeeper)
+                    .fill(DesignSystem.Colors.surfaceStrong)
             )
     }
 
@@ -131,21 +123,21 @@ struct CustomChartCard: View {
         HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.sm) {
             if let shown = selectedPoint?.value ?? latestValue {
                 Text(Self.formatValue(shown))
-                    .font(DesignSystem.Typography.mono(28, weight: .bold))
+                    .font(DesignSystem.Typography.number(38, weight: .bold))
                     .foregroundStyle(DesignSystem.Colors.ink)
                     .contentTransition(.numericText())
                 Text(config.metric.shortUnit)
-                    .font(DesignSystem.Typography.helper12)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink3)
             } else {
                 Text("—")
-                    .font(DesignSystem.Typography.mono(28, weight: .bold))
+                    .font(DesignSystem.Typography.number(38, weight: .bold))
                     .foregroundStyle(DesignSystem.Colors.ink3)
             }
             Spacer()
             if let selected = selectedPoint {
                 Text(selected.date.formatted(.dateTime.month(.abbreviated).day().year()))
-                    .font(DesignSystem.Typography.mono(13, weight: .semibold))
+                    .font(DesignSystem.Typography.number(15, weight: .semibold))
                     .foregroundStyle(DesignSystem.Colors.ink3)
             } else if let d = delta, let p = deltaPercent, points.count > 1 {
                 deltaBadge(delta: d, percent: p)
@@ -155,12 +147,12 @@ struct CustomChartCard: View {
 
     private func deltaBadge(delta: Double, percent: Double) -> some View {
         let positive = delta >= 0
-        let color = positive ? DesignSystem.Colors.brick1 : DesignSystem.Colors.red
+        let color = positive ? DesignSystem.Colors.accent : DesignSystem.Colors.danger
         return HStack(spacing: 2) {
             Image(systemName: positive ? "arrow.up.right" : "arrow.down.right")
                 .font(.system(size: 10, weight: .bold))
             Text(String(format: "%+.1f%%", percent))
-                .font(DesignSystem.Typography.mono(13, weight: .semibold))
+                .font(DesignSystem.Typography.number(15, weight: .semibold))
         }
         .foregroundStyle(color)
         .padding(.horizontal, DesignSystem.Spacing.sm)
@@ -209,7 +201,7 @@ struct CustomChartCard: View {
 
                 if let selected = selectedPoint {
                     RuleMark(x: .value("Date", selected.date))
-                        .foregroundStyle(DesignSystem.Colors.chartGrid)
+                        .foregroundStyle(DesignSystem.Colors.surfaceStrong)
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     PointMark(
                         x: .value("Date", selected.date),
@@ -224,21 +216,21 @@ struct CustomChartCard: View {
             .chartYAxis {
                 AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                     AxisGridLine()
-                        .foregroundStyle(DesignSystem.Colors.chartGrid)
+                        .foregroundStyle(DesignSystem.Colors.surfaceStrong)
                     AxisValueLabel()
-                        .font(DesignSystem.Typography.sans(10, weight: .medium))
+                        .font(DesignSystem.Typography.sans(12, weight: .medium))
                         .foregroundStyle(DesignSystem.Colors.ink3)
                 }
             }
             .chartXAxis {
                 AxisMarks(values: .stride(by: .month, count: xAxisMonthStride)) { value in
                     AxisGridLine()
-                        .foregroundStyle(DesignSystem.Colors.chartGrid)
+                        .foregroundStyle(DesignSystem.Colors.surfaceStrong)
                         .offset(y: 0)
                     AxisValueLabel(centered: false, anchor: .top) {
                         if let date = value.as(Date.self) {
                             Text(Self.monthYearLabel(date))
-                                .font(DesignSystem.Typography.sans(10, weight: .medium))
+                                .font(DesignSystem.Typography.sans(12, weight: .medium))
                                 .foregroundStyle(DesignSystem.Colors.ink3)
                         }
                     }
@@ -257,13 +249,13 @@ struct CustomChartCard: View {
     private var emptyChart: some View {
         ZStack {
             RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button)
-                .fill(DesignSystem.Colors.bgDeeper.opacity(0.5))
+                .fill(DesignSystem.Colors.background.opacity(0.5))
             VStack(spacing: DesignSystem.Spacing.xs) {
                 Image(systemName: "chart.xyaxis.line")
                     .font(.system(size: 24))
                     .foregroundStyle(DesignSystem.Colors.ink3)
                 Text("No data in range")
-                    .font(DesignSystem.Typography.helper12)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink3)
             }
         }
@@ -276,10 +268,10 @@ struct CustomChartCard: View {
         HStack {
             if points.isEmpty {
                 Text(" ")
-                    .font(DesignSystem.Typography.helper12)
+                    .font(DesignSystem.Typography.caption)
             } else {
                 Text("\(points.count) session\(points.count == 1 ? "" : "s")")
-                    .font(DesignSystem.Typography.helper12)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink3)
             }
             Spacer()

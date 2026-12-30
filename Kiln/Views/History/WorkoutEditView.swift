@@ -13,7 +13,7 @@ struct WorkoutEditView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
                     nameField
 
                     dateInfo
@@ -35,7 +35,7 @@ struct WorkoutEditView: View {
                                 removeExercise(workoutExercise)
                             }
                         )
-                        .padding(.horizontal, DesignSystem.Spacing.md)
+                        .padding(.horizontal, DesignSystem.Spacing.page)
                     }
 
                     Button {
@@ -46,25 +46,16 @@ struct WorkoutEditView: View {
                             Text("Add Exercise")
                         }
                         .font(DesignSystem.Typography.button)
-                        .foregroundStyle(DesignSystem.Colors.brick2)
+                        .foregroundStyle(DesignSystem.Colors.accent)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, DesignSystem.Spacing.sm + 2)
-                        .background {
-                            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                                .fill(DesignSystem.Colors.card)
-                        }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                                .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card))
-                        .cardShadow()
+                        .padding(.vertical, DesignSystem.Spacing.md)
+                        .card()
                     }
-                    .padding(.horizontal, DesignSystem.Spacing.md)
+                    .padding(.horizontal, DesignSystem.Spacing.page)
                 }
                 .padding(.vertical, DesignSystem.Spacing.md)
             }
-            .brickWallBackground()
+            .screenBackground()
             .navigationTitle("Edit Workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -77,7 +68,7 @@ struct WorkoutEditView: View {
                     } label: {
                         Text("Done")
                             .font(DesignSystem.Typography.button)
-                            .foregroundStyle(DesignSystem.Colors.brick2)
+                            .foregroundStyle(DesignSystem.Colors.accent)
                     }
                 }
             }
@@ -97,42 +88,21 @@ struct WorkoutEditView: View {
 
     private var nameField: some View {
         TextField("Workout Name", text: $workout.name, prompt: Text("Workout Name").foregroundStyle(DesignSystem.Colors.ink3))
-            .font(DesignSystem.Typography.h2Display)
+            .font(DesignSystem.Typography.heading)
             .foregroundStyle(DesignSystem.Colors.ink)
             .padding(DesignSystem.Spacing.md)
-            .background {
-                RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                    .fill(DesignSystem.Colors.card)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                    .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card))
-            .cardShadow()
-            .padding(.horizontal, DesignSystem.Spacing.md)
+            .card()
+            .padding(.horizontal, DesignSystem.Spacing.page)
             .onChange(of: workout.name) {
                 try? modelContext.save()
             }
     }
 
     private var dateInfo: some View {
-        HStack(spacing: 10) {
-            Text(workout.startedAt.formatted(date: .abbreviated, time: .shortened))
-                .font(DesignSystem.Typography.italicBody)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-
-            Text("·")
-                .font(DesignSystem.Typography.helper)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-
-            Text(workout.formattedDuration)
-                .font(DesignSystem.Typography.mono(13, weight: .medium))
-                .foregroundStyle(DesignSystem.Colors.ink2)
-
-            Spacer()
-        }
-        .padding(.horizontal, DesignSystem.Spacing.md)
+        Text("\(workout.startedAt.formatted(date: .abbreviated, time: .shortened)), \(workout.formattedDuration)")
+            .font(DesignSystem.Typography.body)
+            .foregroundStyle(DesignSystem.Colors.ink3)
+            .padding(.horizontal, DesignSystem.Spacing.page + 4)
     }
 
     private func addExercise(_ exercise: Exercise) {

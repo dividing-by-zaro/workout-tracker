@@ -1,88 +1,78 @@
 import SwiftUI
 
-/// Local design tokens for the widget extension.
-///
-/// The widget target cannot import the main app's `DesignSystem.swift`,
-/// so the small subset of tokens needed for the v3 brickwall Live Activity
-/// is duplicated here. All colors resolve to asset-catalog entries in
-/// `KilnWidgets/Assets.xcassets/` so palette tweaks happen there.
+/// The active theme's colours and fonts for the Live Activity. The tokens are shared with the
+/// app through `Kiln/Shared/ThemeTokens.swift`.
 enum WidgetDesign {
-    enum Color {
-        static let primary       = SwiftUI.Color("WidgetPrimary")
-        static let background    = SwiftUI.Color("WidgetBackground")
-        static let surface       = SwiftUI.Color("WidgetSurface")
-        static let textPrimary   = SwiftUI.Color("WidgetTextPrimary")
-        static let textSecondary = SwiftUI.Color("WidgetTextSecondary")
-        /// De-emphasized text (completed set summaries). Solid color instead of an
-        /// opacity so it still clears 4.5:1 on the white activity background.
-        static let textTertiary  = SwiftUI.Color("WidgetTextTertiary")
-        static let destructive   = SwiftUI.Color("WidgetDestructive")
-        static let timerBg       = SwiftUI.Color("WidgetTimerBackground")
-        static let brick1        = SwiftUI.Color("WidgetBrick1")
-        static let brick2        = SwiftUI.Color("WidgetBrick2")
-        static let brickShade    = SwiftUI.Color("WidgetBrickShade")
-        static let brickText     = SwiftUI.Color("WidgetBrickText")
-        static let mortar        = SwiftUI.Color("WidgetMortar")
-        static let hair          = SwiftUI.Color("WidgetHair")
+    private static var tokens: ThemeTokens { ThemeID.stored.tokens }
+    static var palette: ThemePalette { tokens.palette }
+
+    static func text(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
+        .custom(tokens.fonts.text(weight), fixedSize: size).monospacedDigit()
     }
 
-    // Named `Typo` because `Type` is Swift's reserved metatype keyword:
-    // `WidgetDesign.Type` resolves to the metatype, hiding inner members.
-    enum Typo {
-        /// Display serif (Instrument Serif fallback `.serif`).
-        static func display(_ size: CGFloat) -> Font {
-            .system(size: size, weight: .regular, design: .serif)
-        }
-        /// Sans (Inter fallback `.default`).
-        static func sans(_ size: CGFloat, _ w: Font.Weight = .regular) -> Font {
-            .system(size: size, weight: w)
-        }
-        /// Mono (JetBrains Mono fallback `.monospaced`).
-        static func mono(_ size: CGFloat, _ w: Font.Weight = .regular) -> Font {
-            .system(size: size, weight: w, design: .monospaced)
+    static func display(_ size: CGFloat) -> Font {
+        .custom(tokens.fonts.display, fixedSize: size)
+    }
+
+    static func numeral(_ size: CGFloat) -> Font {
+        .custom(tokens.fonts.numeral, fixedSize: size)
+    }
+}
+
+/// Exercise name with one button, on top of the set and rest views.
+struct ActivityHeader<Trailing: View>: View {
+    let title: String
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(WidgetDesign.display(24))
+                .tracking(-0.9)
+                .foregroundStyle(WidgetDesign.palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Spacer(minLength: 8)
+            trailing()
         }
     }
 }
 
-/// Small brick used as a button surface in the Live Activity.
-/// Vertical gradient (brick1 → brick2) plus a stippled speckle overlay
-/// drawn in a `Canvas`.
-struct BrickFill: View {
-    var cornerRadius: CGFloat = 4
+/// Every set of the exercise; the current one stands out, finished ones step back.
+struct SetSummariesRow: View {
+    let state: WorkoutActivityAttributes.ContentState
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [WidgetDesign.Color.brick1, WidgetDesign.Color.brick2],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            Canvas { ctx, size in
-                let step: CGFloat = 5
-                var y: CGFloat = 1
-                while y < size.height {
-                    var x: CGFloat = 1
-                    while x < size.width {
-                        let r = CGRect(x: x - 0.6, y: y - 0.6, width: 1.2, height: 1.2)
-                        ctx.fill(Path(ellipseIn: r), with: .color(.black.opacity(0.5)))
-                        x += step
-                    }
-                    y += step
-                }
+        SetSummariesFlow(horizontalSpacing: 10, verticalSpacing: 4) {
+            ForEach(Array(state.setSummaries.enumerated()), id: \.offset) { index, summary in
+                let isCurrent = index == state.setNumber - 1
+                Text(summary.label)
+                    .font(WidgetDesign.text(isCurrent ? 13 : 12, isCurrent ? .bold : .medium))
+                    .foregroundStyle(color(isCurrent: isCurrent, isCompleted: summary.isCompleted))
+                    .lineLimit(1)
             }
-            .opacity(0.12)
-            .allowsHitTesting(false)
         }
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func color(isCurrent: Bool, isCompleted: Bool) -> Color {
+        if isCurrent { return WidgetDesign.palette.ink }
+        return isCompleted ? WidgetDesign.palette.ink3 : WidgetDesign.palette.ink2
     }
 }
 
 extension View {
-    /// Subtle dual shadow that mimics mortar between bricks.
-    func mortarShadow() -> some View {
-        self
-            .compositingGroup()
-            .shadow(color: WidgetDesign.Color.brickShade, radius: 0, x: 0, y: 1)
-            .shadow(color: WidgetDesign.Color.brickShade.opacity(0.18), radius: 4, x: 0, y: 2)
+    func activityChrome() -> some View {
+        padding(.vertical, 14)
+            .padding(.horizontal, 16)
+            .activityBackgroundTint(WidgetDesign.palette.background)
+            .activitySystemActionForegroundColor(WidgetDesign.palette.accent)
+    }
+
+    func activityButton() -> some View {
+        font(WidgetDesign.text(15, .bold))
+            .foregroundStyle(WidgetDesign.palette.onAccent)
+            .frame(width: 76, height: 36)
+            .background(WidgetDesign.palette.accent, in: .capsule)
     }
 }

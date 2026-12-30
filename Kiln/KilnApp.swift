@@ -26,7 +26,7 @@ struct KilnApp: App {
                 } else if authService.state == .checking {
                     // Brief loading state while checking Keychain
                     Color.clear
-                        .brickWallBackground()
+                        .screenBackground()
                 } else {
                     LoginView()
                 }
@@ -35,7 +35,7 @@ struct KilnApp: App {
             .environment(syncService)
             .environment(alertSoundService)
             .environment(chatService)
-            .preferredColorScheme(.light)
+            .preferredColorScheme(ThemeStore.shared.theme.colorScheme)
             .onAppear {
                 authService.checkStoredAuth()
             }

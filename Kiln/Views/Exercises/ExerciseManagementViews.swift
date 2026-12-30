@@ -27,13 +27,16 @@ struct ExerciseRenameSheet: View {
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                 }
+                .themedRows()
                 if let errorMessage {
                     Section {
                         Text(errorMessage)
-                            .foregroundStyle(DesignSystem.Colors.brick2)
+                            .foregroundStyle(DesignSystem.Colors.danger)
                     }
+                    .themedRows()
                 }
             }
+            .themedForm()
             .navigationTitle("Rename Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -116,9 +119,10 @@ struct ExerciseMergeFlowView: View {
         List {
             Section {
                 Text("Choose the exercise that should remain. Nothing changes until you review and confirm the full preview.")
-                    .font(DesignSystem.Typography.helper)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink3)
             }
+            .themedRows()
 
             Section("Destination exercise") {
                 if candidates.isEmpty {
@@ -141,7 +145,7 @@ struct ExerciseMergeFlowView: View {
                                     Text(candidate.name)
                                         .foregroundStyle(DesignSystem.Colors.ink)
                                     Text(candidate.resolvedEquipmentType.displayName)
-                                        .font(DesignSystem.Typography.helper)
+                                        .font(DesignSystem.Typography.caption)
                                         .foregroundStyle(DesignSystem.Colors.ink3)
                                 }
                                 Spacer()
@@ -152,7 +156,9 @@ struct ExerciseMergeFlowView: View {
                     }
                 }
             }
+            .themedRows()
         }
+        .themedForm()
         .searchable(text: $searchText, prompt: "Search exercises")
     }
 
@@ -168,41 +174,33 @@ struct ExerciseMergeFlowView: View {
 
                     if let errorMessage {
                         Text(errorMessage)
-                            .font(DesignSystem.Typography.helper)
-                            .foregroundStyle(DesignSystem.Colors.brick2)
+                            .font(DesignSystem.Typography.caption)
+                            .foregroundStyle(DesignSystem.Colors.danger)
                             .padding(.horizontal, 4)
                     }
                 }
                 .padding(16)
             }
-            .brickWallBackground()
+            .screenBackground()
 
-            Button {
+            Button(isMerging ? "Merging…" : "Merge into \(preview.targetLabel)") {
                 executeMerge(preview)
-            } label: {
-                Text(isMerging ? "Merging…" : "Merge into \(preview.targetLabel)")
-                    .font(DesignSystem.Typography.buttonLarge)
-                    .foregroundStyle(DesignSystem.Colors.brickText)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(BrickButtonBackground(cornerRadius: DesignSystem.CornerRadius.button))
-                    .mortarShadow()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.primary)
             .disabled(isMerging)
             .padding(16)
-            .background(DesignSystem.Colors.bg)
+            .background(DesignSystem.Colors.background)
         }
     }
 
     private func previewSummary(_ preview: ExerciseMergePreview) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Nothing has changed yet", systemImage: "eye")
-                .font(DesignSystem.Typography.sans(14, weight: .semibold))
+                .font(DesignSystem.Typography.sans(16, weight: .semibold))
                 .foregroundStyle(DesignSystem.Colors.ink)
 
             Text("\(preview.sourceLabel) will be removed. Its data will become part of \(preview.targetLabel).")
-                .font(DesignSystem.Typography.sans(14, weight: .regular))
+                .font(DesignSystem.Typography.sans(16, weight: .medium))
                 .foregroundStyle(DesignSystem.Colors.ink2)
 
             HStack(spacing: 10) {
@@ -213,7 +211,7 @@ struct ExerciseMergeFlowView: View {
 
             if preview.overlappingLogCount > 0 {
                 Text("\(preview.overlappingLogCount) workout\(preview.overlappingLogCount == 1 ? "" : "s") contain both exercises. Their sets will be combined into one exercise entry.")
-                    .font(DesignSystem.Typography.helper)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink3)
             }
         }
@@ -226,7 +224,7 @@ struct ExerciseMergeFlowView: View {
                 .font(DesignSystem.Typography.sans(20, weight: .bold))
                 .foregroundStyle(DesignSystem.Colors.ink)
             Text(label)
-                .font(DesignSystem.Typography.helper)
+                .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Colors.ink3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -237,19 +235,19 @@ struct ExerciseMergeFlowView: View {
             ForEach(preview.fields) { field in
                 VStack(alignment: .leading, spacing: 7) {
                     Text(field.field)
-                        .font(DesignSystem.Typography.sans(14, weight: .semibold))
+                        .font(DesignSystem.Typography.sans(16, weight: .semibold))
                         .foregroundStyle(DesignSystem.Colors.ink)
                     previewValue("From source", field.sourceValue)
                     previewValue("From target", field.targetValue)
                     previewValue("Final value", field.resultValue, isResult: true)
                     Text(field.decision)
-                        .font(DesignSystem.Typography.helper)
+                        .font(DesignSystem.Typography.caption)
                         .foregroundStyle(DesignSystem.Colors.ink3)
                 }
                 .padding(.vertical, 7)
 
                 if field.id != preview.fields.last?.id {
-                    Divider().overlay(DesignSystem.Colors.hair)
+                    Divider().overlay(DesignSystem.Colors.hairline)
                 }
             }
         }
@@ -257,13 +255,12 @@ struct ExerciseMergeFlowView: View {
 
     private func previewValue(_ label: String, _ value: String, isResult: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label.uppercased())
-                .font(DesignSystem.Typography.eyebrow)
-                .tracking(1.2)
+            Text(label)
+                .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Colors.ink3)
             Text(value)
-                .font(DesignSystem.Typography.sans(13, weight: isResult ? .semibold : .regular))
-                .foregroundStyle(isResult ? DesignSystem.Colors.brick2 : DesignSystem.Colors.ink2)
+                .font(DesignSystem.Typography.sans(15, weight: isResult ? .semibold : .regular))
+                .foregroundStyle(isResult ? DesignSystem.Colors.accent : DesignSystem.Colors.ink2)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -277,14 +274,14 @@ struct ExerciseMergeFlowView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(workout.name)
-                                .font(DesignSystem.Typography.sans(14, weight: .semibold))
+                                .font(DesignSystem.Typography.sans(16, weight: .semibold))
                             Spacer()
                             Text(workout.isInProgress ? "In progress" : workout.date.formatted(date: .abbreviated, time: .omitted))
-                                .font(DesignSystem.Typography.helper)
+                                .font(DesignSystem.Typography.caption)
                                 .foregroundStyle(DesignSystem.Colors.ink3)
                         }
                         Text(workoutChangeDescription(workout, preview: preview))
-                            .font(DesignSystem.Typography.helper)
+                            .font(DesignSystem.Typography.caption)
                             .foregroundStyle(DesignSystem.Colors.ink2)
                     }
                     .padding(.vertical, 5)
@@ -314,14 +311,14 @@ struct ExerciseMergeFlowView: View {
                 ForEach(preview.templates) { template in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(template.name)
-                            .font(DesignSystem.Typography.sans(14, weight: .semibold))
+                            .font(DesignSystem.Typography.sans(16, weight: .semibold))
                         if let targetSets = template.targetDefaultSets {
                             Text("Both entries become one; default sets max(\(template.sourceDefaultSets), \(targetSets)) = \(template.resultDefaultSets)")
-                                .font(DesignSystem.Typography.helper)
+                                .font(DesignSystem.Typography.caption)
                                 .foregroundStyle(DesignSystem.Colors.ink2)
                         } else {
                             Text("Exercise reference moves to \(preview.targetLabel) with \(template.sourceDefaultSets) default sets.")
-                                .font(DesignSystem.Typography.helper)
+                                .font(DesignSystem.Typography.caption)
                                 .foregroundStyle(DesignSystem.Colors.ink2)
                         }
                     }
@@ -338,7 +335,7 @@ struct ExerciseMergeFlowView: View {
             } else {
                 ForEach(preview.charts) { chart in
                     Text("\(chart.metricName) · \(chart.rangeName) → \(preview.targetLabel)")
-                        .font(DesignSystem.Typography.sans(13, weight: .regular))
+                        .font(DesignSystem.Typography.sans(15, weight: .medium))
                         .foregroundStyle(DesignSystem.Colors.ink2)
                         .padding(.vertical, 4)
                 }
@@ -351,9 +348,8 @@ struct ExerciseMergeFlowView: View {
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text(title.uppercased())
-                .font(DesignSystem.Typography.eyebrow)
-                .tracking(1.6)
+            Text(title)
+                .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Colors.ink3)
             content()
         }
@@ -362,7 +358,7 @@ struct ExerciseMergeFlowView: View {
 
     private func emptyPreviewRow(_ text: String) -> some View {
         Text(text)
-            .font(DesignSystem.Typography.helper)
+            .font(DesignSystem.Typography.caption)
             .foregroundStyle(DesignSystem.Colors.ink3)
     }
 
@@ -399,14 +395,8 @@ struct ExerciseMergeFlowView: View {
 private extension View {
     func previewCard() -> some View {
         self
-            .padding(14)
+            .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(DesignSystem.Colors.card)
-            .overlay(
-                RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                    .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card))
-            .cardShadow()
+            .card()
     }
 }

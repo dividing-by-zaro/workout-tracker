@@ -26,7 +26,7 @@ struct NumericKeyboardView: View {
     var body: some View {
         VStack(spacing: 0) {
             Rectangle()
-                .fill(DesignSystem.Colors.hair)
+                .fill(DesignSystem.Colors.hairline)
                 .frame(height: 1)
 
             HStack(spacing: spacing) {
@@ -45,7 +45,7 @@ struct NumericKeyboardView: View {
                 .frame(width: 80)
             }
             .padding(spacing)
-            .background(DesignSystem.Colors.bgDeeper)
+            .background(DesignSystem.Colors.background)
         }
         .frame(height: 260)
     }
@@ -95,12 +95,10 @@ struct NumericKeyboardView: View {
         } label: {
             Text("Done")
                 .font(DesignSystem.Typography.button)
-                .foregroundStyle(DesignSystem.Colors.brickText)
+                .foregroundStyle(DesignSystem.Colors.onAccent)
                 .frame(maxWidth: .infinity)
                 .frame(height: keyHeight)
-                .background(BrickButtonBackground(cornerRadius: DesignSystem.CornerRadius.button))
-                .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.button))
-                .mortarShadow()
+                .background(DesignSystem.Colors.accent, in: .rect(cornerRadius: DesignSystem.CornerRadius.control, style: .continuous))
         }
     }
 
@@ -114,17 +112,12 @@ struct NumericKeyboardView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(DesignSystem.Colors.ink)
                 Text("Less")
-                    .font(DesignSystem.Typography.helper)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink2)
             }
             .frame(maxWidth: .infinity)
             .frame(height: keyHeight)
-            .background(DesignSystem.Colors.card)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(DesignSystem.Colors.cardEdge, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .card(cornerRadius: DesignSystem.CornerRadius.control)
         }
     }
 
@@ -138,17 +131,12 @@ struct NumericKeyboardView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(DesignSystem.Colors.ink)
                 Text("More")
-                    .font(DesignSystem.Typography.helper)
+                    .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Colors.ink2)
             }
             .frame(maxWidth: .infinity)
             .frame(height: keyHeight)
-            .background(DesignSystem.Colors.card)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(DesignSystem.Colors.cardEdge, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .card(cornerRadius: DesignSystem.CornerRadius.control)
         }
     }
 
@@ -160,16 +148,11 @@ struct NumericKeyboardView: View {
             action()
         } label: {
             Text(label)
-                .font(DesignSystem.Typography.mono(22, weight: .semibold))
+                .font(DesignSystem.Typography.number(22, weight: .semibold))
                 .foregroundStyle(DesignSystem.Colors.ink)
                 .frame(maxWidth: .infinity)
                 .frame(height: keyHeight)
-                .background(DesignSystem.Colors.card)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .card(cornerRadius: DesignSystem.CornerRadius.control)
         }
     }
 
@@ -179,16 +162,11 @@ struct NumericKeyboardView: View {
             action()
         } label: {
             Image(systemName: systemImage)
-                .font(.system(size: 18, weight: .regular))
+                .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(DesignSystem.Colors.ink)
                 .frame(maxWidth: .infinity)
                 .frame(height: keyHeight)
-                .background(DesignSystem.Colors.card)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .card(cornerRadius: DesignSystem.CornerRadius.control)
         }
     }
 }

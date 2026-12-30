@@ -23,5 +23,14 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>InterTight-Medium.ttf</string>
+		<string>InterTight-SemiBold.ttf</string>
+		<string>InterTight-Bold.ttf</string>
+		<string>InterTightDisplay-Bold.ttf</string>
+		<string>YoungSerif-Regular.ttf</string>
+		<string>Caprasimo-Regular.ttf</string>
+	</array>
 </dict>
 </plist>

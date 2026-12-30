@@ -33,11 +33,23 @@
 	<true/>
 	<key>TimerBackendURL</key>
 	<string>$(TIMER_BACKEND_URL)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>InterTight-Medium.ttf</string>
+		<string>InterTight-SemiBold.ttf</string>
+		<string>InterTight-Bold.ttf</string>
+		<string>InterTightDisplay-Bold.ttf</string>
+		<string>YoungSerif-Regular.ttf</string>
+		<string>Caprasimo-Regular.ttf</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
 	</array>
-	<key>UIUserInterfaceStyle</key>
-	<string>Light</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

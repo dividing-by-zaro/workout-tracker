@@ -7,6 +7,8 @@ struct ExerciseCardView: View {
     let preFillData: [PreFillData]
     var restTimer: RestTimerService? = nil
     var lastCompletedSetId: UUID? = nil
+    /// The next set to do in the whole workout.
+    var currentSetId: UUID? = nil
     var onCompleteSet: (WorkoutSet) -> Void
     var onDeleteSet: ((WorkoutSet) -> Void)?
     var onSwapExercise: (() -> Void)?
@@ -18,65 +20,46 @@ struct ExerciseCardView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.gapBrick) {
+        VStack(alignment: .leading, spacing: 0) {
             headerRow
-                .padding(.bottom, 2)
 
             if let exercise = workoutExercise.exercise {
-                subtitleRow(for: exercise)
-                    .padding(.bottom, 6)
+                note(for: exercise)
+                    .padding(.top, 4)
+                    .padding(.horizontal, 4)
             }
+
+            columnTitles
+                .padding(.top, 14)
+                .padding(.bottom, 8)
 
             setsStack
-                .padding(.top, 2)
 
-            Button {
-                addSet()
-            } label: {
-                Text("+ Lay another brick")
-                    .font(DesignSystem.Typography.button)
-                    .foregroundStyle(DesignSystem.Colors.brick1)
-                    .frame(maxWidth: .infinity, alignment: .center)
-            }
-            .padding(.top, 4)
+            Button("Add set", action: addSet)
+                .buttonStyle(.plain)
+                .font(DesignSystem.Typography.button)
+                .foregroundStyle(DesignSystem.Colors.ink)
+                .padding(.horizontal, 4)
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
         }
-        .padding(.horizontal, DesignSystem.Spacing.padCardInner)
-        .padding(.vertical, 12)
-        .animation(.spring(response: 0.35, dampingFraction: 0.75), value: restTimer?.isRunning)
-        .animation(.spring(response: 0.35, dampingFraction: 0.75), value: lastCompletedSetId)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                .fill(DesignSystem.Colors.card)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                .stroke(DesignSystem.Colors.cardEdge, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card))
-        .cardShadow()
+        .animation(.spring(response: 0.4, dampingFraction: 0.78), value: restTimer?.isRunning)
+        .animation(.spring(response: 0.4, dampingFraction: 0.78), value: lastCompletedSetId)
     }
 
     // MARK: - Header
 
     private var headerRow: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .bottom, spacing: 8) {
             Text(workoutExercise.exercise?.name ?? "Exercise")
-                .font(DesignSystem.Typography.h2Display)
-                .tracking(-0.3)
+                .font(DesignSystem.Typography.exerciseTitle)
+                .tracking(-1.8)
                 .foregroundStyle(DesignSystem.Colors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 4)
+                .accessibilityAddTraits(.isHeader)
 
-            Spacer()
-
-            if let restSeconds = workoutExercise.exercise?.defaultRestSeconds {
-                HStack(spacing: 4) {
-                    Image(systemName: "timer")
-                        .font(.system(size: 11, weight: .regular))
-                        .foregroundStyle(DesignSystem.Colors.ink3)
-                    Text("\(restSeconds) s")
-                        .font(DesignSystem.Typography.helper)
-                        .foregroundStyle(DesignSystem.Colors.ink3)
-                }
-            }
+            Spacer(minLength: 0)
 
             Menu {
                 Button { onSwapExercise?() } label: {
@@ -87,67 +70,70 @@ struct ExerciseCardView: View {
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundStyle(DesignSystem.Colors.ink3)
-                    .padding(4)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(DesignSystem.Colors.ink)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("Exercise options")
         }
     }
 
-    // MARK: - Subtitle row (equipment + inline note)
+    private func note(for exercise: Exercise) -> some View {
+        @Bindable var exercise = exercise
+        return NotesSection(
+            title: "Exercise Note",
+            placeholder: "Add a note",
+            notes: $exercise.notes,
+            onSave: {
+                try? modelContext.save()
+                WorkoutSessionManager.shared?.syncService?.syncExerciseMetadataChange(
+                    for: exercise, in: modelContext
+                )
+            }
+        )
+    }
 
-    private func subtitleRow(for exercise: Exercise) -> some View {
-        @Bindable var bindableExercise = exercise
-        let hasNote = (exercise.notes?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
-        return HStack(spacing: 6) {
-            Text(exercise.resolvedEquipmentType.displayName)
-                .font(DesignSystem.Typography.helper12)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-
-            Text("·")
-                .font(DesignSystem.Typography.helper12)
-                .foregroundStyle(DesignSystem.Colors.ink3)
-                .opacity(hasNote ? 1 : 0.6)
-
-            NotesSection(
-                title: "Exercise Note",
-                placeholder: "A note for this exercise…",
-                notes: $bindableExercise.notes,
-                onSave: {
-                    try? modelContext.save()
-                    WorkoutSessionManager.shared?.syncService?.syncExerciseMetadataChange(
-                        for: exercise, in: modelContext
-                    )
-                },
-                style: .inlineSuffix
-            )
-
-            Spacer(minLength: 0)
+    /// Equipment and rest time, then a title above each value in the rows.
+    private var columnTitles: some View {
+        HStack(spacing: SetRowLayout.spacing) {
+            Text(equipmentLabel)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(Array(SetField.fields(for: equipmentType).enumerated()), id: \.element) { index, field in
+                if index > 0 { Color.clear.frame(width: SetRowLayout.separator, height: 1) }
+                Text(field.title(for: equipmentType)).frame(width: field.width)
+            }
+            Color.clear.frame(width: SetRowLayout.check + 6, height: 1)
         }
+        .font(DesignSystem.Typography.sans(15, weight: .semibold))
+        .foregroundStyle(DesignSystem.Colors.ink3)
+        .padding(.leading, 4)
+        .padding(.trailing, SetRowLayout.trailing)
+        .accessibilityHidden(true)
+    }
+
+    private var equipmentLabel: String {
+        let name = equipmentType.displayName
+        guard let rest = workoutExercise.exercise?.defaultRestSeconds else { return name }
+        return "\(name), \(rest) s rest"
     }
 
     // MARK: - Sets stack
 
-    private var setsStack: some View {
-        let sortedSets = workoutExercise.sortedSets
-        // Precompute the brick stagger offset for each row using the
-        // running-bond pattern indexed by completed-set position.
-        var completedIdx = 0
-        var offsets: [CGFloat] = []
-        offsets.reserveCapacity(sortedSets.count)
-        for s in sortedSets {
-            if s.isCompleted {
-                offsets.append(BrickStagger.offset(for: completedIdx))
-                completedIdx += 1
-            } else {
-                offsets.append(0)
-            }
-        }
+    private func state(of set: WorkoutSet) -> SetRowState {
+        if set.isCompleted { return .done }
+        return set.id == currentSetId ? .current : .upcoming
+    }
 
-        return VStack(spacing: DesignSystem.Spacing.gapBrick) {
-            ForEach(Array(sortedSets.enumerated()), id: \.element.id) { index, workoutSet in
-                let prefill = index < preFillData.count ? preFillData[index] : nil
-                let offset = index < offsets.count ? offsets[index] : 0
+    private var setsStack: some View {
+        let sets = workoutExercise.sortedSets
+        let theme = ThemeStore.shared.theme
+
+        return VStack(spacing: 0) {
+            ForEach(Array(sets.enumerated()), id: \.element.id) { index, workoutSet in
+                let isResting = restTimer?.isRunning == true && workoutSet.id == lastCompletedSetId
 
                 SwipeToDelete {
                     removeSet(workoutSet)
@@ -155,19 +141,26 @@ struct ExerciseCardView: View {
                     SetRowView(
                         workoutSet: workoutSet,
                         equipmentType: equipmentType,
-                        previousData: prefill,
-                        setIndex: index + 1,
-                        brickOffset: offset,
+                        previousData: index < preFillData.count ? preFillData[index] : nil,
+                        state: state(of: workoutSet),
+                        setNumber: index + 1,
                         onComplete: { onCompleteSet(workoutSet) }
                     )
                 }
 
-                if let timer = restTimer, timer.isRunning, workoutSet.id == lastCompletedSetId {
-                    RestTimerView(restTimer: timer, onSkip: onSkipRest)
-                        .transition(.asymmetric(
-                            insertion: .scale(scale: 0.85).combined(with: .opacity),
-                            removal: .scale(scale: 0.85).combined(with: .opacity).combined(with: .move(edge: .top))
-                        ))
+                if isResting, let restTimer {
+                    VStack(spacing: 0) {
+                        theme.setConnector(above: .set(.done), below: .rest)
+                        RestTimerView(restTimer: restTimer, onSkip: onSkipRest)
+                    }
+                    .transition(.scale(scale: 0.6, anchor: .top).combined(with: .opacity))
+                }
+
+                if index + 1 < sets.count {
+                    theme.setConnector(
+                        above: isResting ? .rest : .set(state(of: workoutSet)),
+                        below: .set(state(of: sets[index + 1]))
+                    )
                 }
             }
         }

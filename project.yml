@@ -28,7 +28,6 @@ targets:
       base:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         PRODUCT_BUNDLE_IDENTIFIER: app.izaro.kiln
@@ -49,7 +48,15 @@ targets:
       path: Kiln/Info.plist
       properties:
         UIBackgroundModes: [remote-notification]
-        UIUserInterfaceStyle: Light
+        UIAppFonts: &fonts
+          - InterTight-Medium.ttf
+          - InterTight-SemiBold.ttf
+          - InterTight-Bold.ttf
+          - InterTightDisplay-Bold.ttf
+          - YoungSerif-Regular.ttf
+          - Caprasimo-Regular.ttf
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         NSAppTransportSecurity:
           NSExceptionDomains:
             kiln.zaro.host:
@@ -66,6 +73,7 @@ targets:
     sources:
       - path: KilnWidgets
       - path: Kiln/Shared
+      - path: Kiln/Resources/Fonts
     resources:
       - path: KilnWidgets/Assets.xcassets
     settings:
@@ -85,6 +93,7 @@ targets:
     info:
       path: KilnWidgets/Info.plist
       properties:
+        UIAppFonts: *fonts
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 

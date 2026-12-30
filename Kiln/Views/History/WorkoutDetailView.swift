@@ -10,43 +10,27 @@ struct WorkoutDetailView: View {
                 // Header
                 VStack(alignment: .leading, spacing: 6) {
                     Text(workout.startedAt, format: .dateTime.weekday(.wide).month().day().year())
-                        .font(DesignSystem.Typography.italicBody)
+                        .font(DesignSystem.Typography.body)
                         .foregroundStyle(DesignSystem.Colors.ink3)
 
-                    HStack(spacing: 6) {
-                        Text(workout.formattedDuration)
-                            .font(DesignSystem.Typography.mono(13, weight: .medium))
-                            .foregroundStyle(DesignSystem.Colors.ink2)
-
-                        if workout.totalVolume > 0 {
-                            Text("·")
-                                .font(DesignSystem.Typography.helper)
-                                .foregroundStyle(DesignSystem.Colors.ink3)
-
-                            Text(volumeString(workout.totalVolume))
-                                .font(DesignSystem.Typography.mono(13, weight: .medium))
-                                .foregroundStyle(DesignSystem.Colors.ink2)
-
-                            Text("lb")
-                                .font(DesignSystem.Typography.helper)
-                                .foregroundStyle(DesignSystem.Colors.ink3)
-                        }
-                    }
+                    Text(workout.statsLabel)
+                        .font(DesignSystem.Typography.number(20, weight: .semibold))
+                        .foregroundStyle(DesignSystem.Colors.ink2)
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, DesignSystem.Spacing.page + 4)
 
                 // Exercises
                 ForEach(workout.sortedExercises) { workoutExercise in
                     VStack(alignment: .leading, spacing: 10) {
                         Text(workoutExercise.exercise?.name ?? "Exercise")
-                            .font(DesignSystem.Typography.h2Display)
+                            .font(DesignSystem.Typography.heading)
                             .foregroundStyle(DesignSystem.Colors.ink)
 
                         ForEach(workoutExercise.sortedSets) { set in
                             HStack(alignment: .firstTextBaseline) {
-                                Text(String(format: "%02d", set.order + 1))
-                                    .font(DesignSystem.Typography.setIndex)
-                                    .foregroundStyle(DesignSystem.Colors.ink)
+                                Text("\(set.order + 1)")
+                                    .font(DesignSystem.Typography.number(15, weight: .semibold))
+                                    .foregroundStyle(DesignSystem.Colors.ink3)
                                     .frame(width: 28, alignment: .leading)
 
                                 Spacer()
@@ -59,35 +43,18 @@ struct WorkoutDetailView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
+                    .padding(20)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background {
-                        RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                            .fill(DesignSystem.Colors.card)
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                            .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card))
-                    .cardShadow()
-                    .padding(.horizontal, 14)
+                    .card()
+                    .padding(.horizontal, DesignSystem.Spacing.page)
                 }
 
                 Color.clear.frame(height: DesignSystem.Spacing.tabBarClearance)
             }
             .padding(.vertical, 16)
         }
-        .brickWallBackground()
+        .screenBackground()
         .navigationTitle(workout.name)
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func volumeString(_ volume: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: volume)) ?? String(Int(volume))
     }
 }

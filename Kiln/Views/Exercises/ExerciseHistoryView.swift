@@ -36,14 +36,14 @@ struct ExerciseHistoryView: View {
                             sessionCard(session.workout, session.workoutExercise)
                         }
                     }
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, DesignSystem.Spacing.page)
                 }
 
                 Color.clear.frame(height: DesignSystem.Spacing.tabBarClearance)
             }
             .padding(.vertical, 16)
         }
-        .brickWallBackground()
+        .screenBackground()
         .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -114,21 +114,13 @@ struct ExerciseHistoryView: View {
         }
     }
 
-    // MARK: - Note header (inline, §3.2 pattern)
+    // MARK: - Note header
 
     private var noteHeader: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Text(exercise.resolvedEquipmentType.displayName)
-                    .font(DesignSystem.Typography.helper12)
-                    .foregroundStyle(DesignSystem.Colors.ink3)
-                Text("·")
-                    .foregroundStyle(DesignSystem.Colors.ink3)
-                Text("Logged \(finishedSessions.count) time\(finishedSessions.count == 1 ? "" : "s")")
-                    .font(DesignSystem.Typography.helper12)
-                    .foregroundStyle(DesignSystem.Colors.ink3)
-                    .accessibilityLabel("Logged \(finishedSessions.count) time\(finishedSessions.count == 1 ? "" : "s")")
-            }
+            Text("\(exercise.resolvedEquipmentType.displayName), logged \(finishedSessions.count) time\(finishedSessions.count == 1 ? "" : "s")")
+                .font(DesignSystem.Typography.bodyBold)
+                .foregroundStyle(DesignSystem.Colors.ink3)
 
             NotesSection(
                 title: "Exercise Note",
@@ -139,11 +131,10 @@ struct ExerciseHistoryView: View {
                     sessionManager.syncService?.syncExerciseMetadataChange(
                         for: exercise, in: modelContext
                     )
-                },
-                style: .standalone
+                }
             )
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, DesignSystem.Spacing.page + 4)
         .padding(.top, 8)
     }
 
@@ -151,12 +142,12 @@ struct ExerciseHistoryView: View {
 
     private var emptyState: some View {
         VStack(spacing: 8) {
-            Text("No bricks laid for this exercise yet.")
-                .font(DesignSystem.Typography.italicBody)
+            Text("You haven't done this exercise yet.")
+                .font(DesignSystem.Typography.body)
                 .foregroundStyle(DesignSystem.Colors.ink3)
                 .multilineTextAlignment(.center)
             Text("Complete a workout with this exercise to see your history.")
-                .font(DesignSystem.Typography.helper)
+                .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Colors.ink3)
                 .multilineTextAlignment(.center)
         }
@@ -169,20 +160,17 @@ struct ExerciseHistoryView: View {
 
     private func sessionCard(_ workout: Workout, _ workoutExercise: WorkoutExercise) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(eyebrow(for: workout.startedAt))
-                .font(DesignSystem.Typography.eyebrow)
-                .tracking(2)
-                .textCase(.uppercase)
+            Text(workout.startedAt, format: .dateTime.weekday(.wide).month(.abbreviated).day())
+                .font(DesignSystem.Typography.bodyBold)
                 .foregroundStyle(DesignSystem.Colors.ink3)
 
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(workoutExercise.sortedSets.filter(\.isCompleted)) { set in
                     HStack(spacing: 10) {
-                        Text(setIndexLabel(for: set.order))
-                            .font(DesignSystem.Typography.setIndex)
-                            .tracking(1.2)
-                            .foregroundStyle(DesignSystem.Colors.ink)
-                            .monospacedDigit()
+                        Text("\(set.order + 1)")
+                            .font(DesignSystem.Typography.number(15, weight: .semibold))
+                            .foregroundStyle(DesignSystem.Colors.ink3)
+                            .frame(width: 20, alignment: .leading)
 
                         DetailedSetLabelView(
                             set: set,
@@ -195,28 +183,8 @@ struct ExerciseHistoryView: View {
                 }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(DesignSystem.Colors.card)
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card)
-                .strokeBorder(DesignSystem.Colors.cardEdge, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.card))
-        .cardShadow()
-    }
-
-    // MARK: - Helpers
-
-    private func eyebrow(for date: Date) -> String {
-        let formatted = date.formatted(
-            .dateTime.weekday(.abbreviated).month(.abbreviated).day()
-        )
-        return "SESSION \u{00B7} \(formatted)"
-    }
-
-    private func setIndexLabel(for order: Int) -> String {
-        String(format: "%02d", order + 1)
+        .padding(20)
+        .card()
     }
 
     // MARK: - Exercise management

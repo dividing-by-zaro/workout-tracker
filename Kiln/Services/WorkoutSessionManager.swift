@@ -500,6 +500,7 @@ final class WorkoutSessionManager {
 
         celebrationData = CelebrationData(
             workoutName: workout.name,
+            kind: WorkoutKind(exercises: workout.exercises.compactMap(\.exercise)),
             duration: workout.formattedDuration,
             totalVolume: workout.totalVolume,
             totalSets: totalSets,
