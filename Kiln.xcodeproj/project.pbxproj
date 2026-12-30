@@ -21,13 +21,16 @@
 		1FBDBA9C4E38F2011177E63D /* Exercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = 720835ADDE84C7A63C01E9D1 /* Exercise.swift */; };
 		20FC097FBCDA7A7932EEA9DF /* EquipmentType.swift in Sources */ = {isa = PBXBuildFile; fileRef = C83673F8C74C51DBEA7C6D21 /* EquipmentType.swift */; };
 		220B6A8EF1737DA63EEAB3A7 /* PreFillService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D67B8481533CEAE0D365B0CE /* PreFillService.swift */; };
+		2B4EBC719769E1C0ABA9254F /* WorkoutDraftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8671C6543CABEE8E4219B64F /* WorkoutDraftService.swift */; };
 		2C5D57AFCB704592F35A534C /* WorkoutLiveActivityIntents+App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7790D141AD23B09F96A8CA4D /* WorkoutLiveActivityIntents+App.swift */; };
 		2E7A38A1E94D94B49F1152BA /* RestTimerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95FD1C13168449520BC53044 /* RestTimerService.swift */; };
 		31D21C31CD66DC932844C440 /* NotesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEB31DEECF632993CA0EDF4 /* NotesSection.swift */; };
 		337E4413CC3E57D07DA9FC9C /* ExerciseType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA4E36A8C5E80D76957DE99 /* ExerciseType.swift */; };
+		354781790F4C333FDAECA7FD /* WorkoutDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9331B2C5F15E748998A6C144 /* WorkoutDraft.swift */; };
 		388339A2FD506B77947158EC /* WorkoutEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 233B9C6DD2A37A3607DBAE83 /* WorkoutEditView.swift */; };
 		3D8F36EFF536102906450485 /* ExerciseCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 732E39921F13970E5FB13F81 /* ExerciseCardView.swift */; };
 		40E38B6625500365DAEEFCB9 /* ExerciseListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60AA9368082ED1EC1AD16ECA /* ExerciseListView.swift */; };
+		4D6530E2B0FABA93842B6255 /* WorkoutChatService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 174940480747093467961C73 /* WorkoutChatService.swift */; };
 		52E3AC7C73E10CFEDA761583 /* WorkoutSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30E2F48000E3A15FA75CD3B5 /* WorkoutSet.swift */; };
 		56769EA752BE1B59D98CD05F /* ProfileChartsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72B0873F1DBAC0453A2A6C14 /* ProfileChartsSection.swift */; };
 		5864527144FD1343B9B3A0FA /* ProfileChartConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1E5B08ACFC2D805BE0ADBB /* ProfileChartConfig.swift */; };
@@ -73,6 +76,7 @@
 		C05CF76A876390340E793840 /* KilnWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5CF29394B83146F54454E30 /* KilnWidgetBundle.swift */; };
 		C647FD2A7F64A6B8943695AF /* KilnWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2BEDC7B0BEEC97480026A8E6 /* KilnWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C673C5ED6D079B43539A2036 /* CelebrationData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01627392614701113233180F /* CelebrationData.swift */; };
+		C67D015E2E232F9A74931527 /* WorkoutChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0B070605F4AB1179D275C8 /* WorkoutChatView.swift */; };
 		C8E77B39DB308409BDB7BFB4 /* Kindle.caf in Resources */ = {isa = PBXBuildFile; fileRef = 6B0CF191A1B3E0B7170C61D9 /* Kindle.caf */; };
 		D0DF6037EDB6794748A99E6A /* ChartDataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4933A22439CCF2367EDF2380 /* ChartDataService.swift */; };
 		D8AC7B12F26DD39DE2BC947C /* WorkoutsPerWeekChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6722755A227E0D1BDFAACBD5 /* WorkoutsPerWeekChart.swift */; };
@@ -123,9 +127,11 @@
 		0F5C69118EA0BC51253F7BB3 /* TemplateCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateCardView.swift; sourceTree = "<group>"; };
 		10BF05FE3E74B7B2CBE2E80E /* SwipeToDelete.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeToDelete.swift; sourceTree = "<group>"; };
 		14F4D87A3E8E9B1419E9D812 /* ChartConfigEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartConfigEditorView.swift; sourceTree = "<group>"; };
+		174940480747093467961C73 /* WorkoutChatService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutChatService.swift; sourceTree = "<group>"; };
 		18A6D68E6D153027A9F365C7 /* WorkoutTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTemplate.swift; sourceTree = "<group>"; };
 		18C7BF4C5770B304C2B78194 /* RestTimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerView.swift; sourceTree = "<group>"; };
 		195A2674415C9EEAD99E9683 /* KilnWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KilnWidgets.entitlements; sourceTree = "<group>"; };
+		1A0B070605F4AB1179D275C8 /* WorkoutChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutChatView.swift; sourceTree = "<group>"; };
 		1C527C23E31797AC35BA03C7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1D4F75A88AF70559CB9F8641 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1EE4CADBA3CA298DE45AC66E /* TemplateExercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateExercise.swift; sourceTree = "<group>"; };
@@ -162,12 +168,14 @@
 		7790D141AD23B09F96A8CA4D /* WorkoutLiveActivityIntents+App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutLiveActivityIntents+App.swift"; sourceTree = "<group>"; };
 		78BE0D5F9D7D09F21754E0D4 /* ActiveWorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveWorkoutView.swift; sourceTree = "<group>"; };
 		823A378351DA7A8E0FE7097B /* Kiln.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Kiln.entitlements; sourceTree = "<group>"; };
+		8671C6543CABEE8E4219B64F /* WorkoutDraftService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDraftService.swift; sourceTree = "<group>"; };
 		8E5CB9B101930A5066A46EFD /* HistoryListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryListView.swift; sourceTree = "<group>"; };
 		8ED6E0D6B70D4A4B0A0ADE44 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
 		8EDE368D947FC4D8BCD2326A /* WorkoutCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCardView.swift; sourceTree = "<group>"; };
 		8F6F852B668CC9ECD9B05BF8 /* WorkoutDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDetailView.swift; sourceTree = "<group>"; };
 		901AFD8DEBB78926CF5E883A /* BodyPart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyPart.swift; sourceTree = "<group>"; };
 		90B5BF6B12A608E453EA9E3F /* WidgetDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDesign.swift; sourceTree = "<group>"; };
+		9331B2C5F15E748998A6C144 /* WorkoutDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDraft.swift; sourceTree = "<group>"; };
 		94D910AD4150811E81AAA835 /* TimerBackendService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerBackendService.swift; sourceTree = "<group>"; };
 		95FD1C13168449520BC53044 /* RestTimerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerService.swift; sourceTree = "<group>"; };
 		A09C3F8DD88510F3B54207F7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -200,7 +208,7 @@
 		ED930F72F14339C0595891BB /* WorkoutLiveActivityIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLiveActivityIntents.swift; sourceTree = "<group>"; };
 		FC9B36FAFB73E7A84B2EBF2B /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
 		FE83C57D250533B71E6B8FF5 /* WorkoutLiveActivityIntents+Widget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorkoutLiveActivityIntents+Widget.swift"; sourceTree = "<group>"; };
-		"TEMP_856B01B2-CCDA-4AAA-89DA-B1DBBA803CAE" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
+		"TEMP_9AB88037-2795-4ADF-9897-AB38A38CE81B" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -385,6 +393,8 @@
 				D67B8481533CEAE0D365B0CE /* PreFillService.swift */,
 				95FD1C13168449520BC53044 /* RestTimerService.swift */,
 				94D910AD4150811E81AAA835 /* TimerBackendService.swift */,
+				174940480747093467961C73 /* WorkoutChatService.swift */,
+				8671C6543CABEE8E4219B64F /* WorkoutDraftService.swift */,
 				33DD78D988B1619D49175217 /* WorkoutSessionManager.swift */,
 				CCFE62822138FAD0DC340BE4 /* WorkoutSyncService.swift */,
 			);
@@ -406,6 +416,7 @@
 				31CC9E43BBEA8BFFEA94D45E /* StartWorkoutView.swift */,
 				10BF05FE3E74B7B2CBE2E80E /* SwipeToDelete.swift */,
 				0F5C69118EA0BC51253F7BB3 /* TemplateCardView.swift */,
+				1A0B070605F4AB1179D275C8 /* WorkoutChatView.swift */,
 			);
 			path = Workout;
 			sourceTree = "<group>";
@@ -422,6 +433,7 @@
 				0A1E5B08ACFC2D805BE0ADBB /* ProfileChartConfig.swift */,
 				1EE4CADBA3CA298DE45AC66E /* TemplateExercise.swift */,
 				41C94284084ECB8ADF4309C5 /* Workout.swift */,
+				9331B2C5F15E748998A6C144 /* WorkoutDraft.swift */,
 				495BAEF47CB0C0BF84ED4069 /* WorkoutExercise.swift */,
 				30E2F48000E3A15FA75CD3B5 /* WorkoutSet.swift */,
 				18A6D68E6D153027A9F365C7 /* WorkoutTemplate.swift */,
@@ -438,10 +450,10 @@
 			);
 			sourceTree = "<group>";
 		};
-		"TEMP_3C59C234-B12D-4C77-A958-D24C6948B825" /* workout-tracker */ = {
+		"TEMP_11F3EFD0-D6DB-4549-BC09-994DFAE4570E" /* workout-tracker */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_856B01B2-CCDA-4AAA-89DA-B1DBBA803CAE" /* Secrets.xcconfig */,
+				"TEMP_9AB88037-2795-4ADF-9897-AB38A38CE81B" /* Secrets.xcconfig */,
 			);
 			path = "workout-tracker";
 			sourceTree = "<group>";
@@ -607,7 +619,11 @@
 				894E1B36B1C3A6AFCA3D1D26 /* Workout.swift in Sources */,
 				6C8D1F9B00E23E824E5C6711 /* WorkoutActivityAttributes.swift in Sources */,
 				E5E3F22FC2A73F74C5AAF6CE /* WorkoutCardView.swift in Sources */,
+				4D6530E2B0FABA93842B6255 /* WorkoutChatService.swift in Sources */,
+				C67D015E2E232F9A74931527 /* WorkoutChatView.swift in Sources */,
 				5C5554745DD14ADE09C6F8C4 /* WorkoutDetailView.swift in Sources */,
+				354781790F4C333FDAECA7FD /* WorkoutDraft.swift in Sources */,
+				2B4EBC719769E1C0ABA9254F /* WorkoutDraftService.swift in Sources */,
 				388339A2FD506B77947158EC /* WorkoutEditView.swift in Sources */,
 				8628832F4C0A624BCF1A9841 /* WorkoutExercise.swift in Sources */,
 				2C5D57AFCB704592F35A534C /* WorkoutLiveActivityIntents+App.swift in Sources */,
@@ -650,7 +666,7 @@
 /* Begin XCBuildConfiguration section */
 		00819B2D95689EC0CA9D55F3 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_856B01B2-CCDA-4AAA-89DA-B1DBBA803CAE" /* Secrets.xcconfig */;
+			baseConfigurationReference = "TEMP_9AB88037-2795-4ADF-9897-AB38A38CE81B" /* Secrets.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -736,7 +752,7 @@
 		};
 		4B79A099121FCF4CBC38B849 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_856B01B2-CCDA-4AAA-89DA-B1DBBA803CAE" /* Secrets.xcconfig */;
+			baseConfigurationReference = "TEMP_9AB88037-2795-4ADF-9897-AB38A38CE81B" /* Secrets.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

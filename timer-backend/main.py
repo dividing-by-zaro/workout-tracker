@@ -6,10 +6,13 @@ from dotenv import load_dotenv
 load_dotenv()
 from datetime import datetime, timezone, timedelta
 
+from agents.exceptions import AgentsException
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from openai import OpenAIError
 from pydantic import BaseModel
 
+import workout_agent
 from apns import APNSClient
 from backup import run_backup
 from db import get_db, seed_users, close_client
@@ -39,6 +42,10 @@ class CancelRequest(BaseModel):
 class PendingTimer:
     def __init__(self, task: asyncio.Task):
         self.task = task
+
+
+# Below the app's own 100 s request timeout, so it gets a real error message.
+CHAT_TIMEOUT_SECONDS = 85
 
 
 # --- App ---
@@ -324,6 +331,29 @@ async def get_workout_ids(request: Request):
     )
     ids = [doc["local_id"] async for doc in cursor]
     return {"local_ids": ids}
+
+
+@app.post("/api/chat/workout")
+async def chat_workout(req: workout_agent.ChatRequest, request: Request):
+    """One turn of the workout chat. Returns a reply and a draft; saves nothing."""
+    if not workout_agent.is_configured():
+        return JSONResponse(
+            status_code=503,
+            content={"error": "Workout chat isn't set up. Add OPENAI_API_KEY to the backend."},
+        )
+    try:
+        async with asyncio.timeout(CHAT_TIMEOUT_SECONDS):
+            return await workout_agent.run_chat(req, get_db(), request.state.user["_id"])
+    except TimeoutError:
+        print("Workout chat timed out")
+        return JSONResponse(
+            status_code=504, content={"error": "That took too long. Please try again."}
+        )
+    except (AgentsException, OpenAIError) as e:
+        print(f"Workout chat failed: {type(e).__name__}: {e}")
+        return JSONResponse(
+            status_code=502, content={"error": "The workout builder had a problem. Please try again."}
+        )
 
 
 @app.post("/api/sync-glade")

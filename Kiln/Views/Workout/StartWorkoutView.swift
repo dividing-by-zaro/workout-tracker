@@ -36,6 +36,9 @@ struct StartWorkoutView: View {
                 }
                 .padding(.horizontal, DesignSystem.Spacing.padPage)
 
+                WorkoutChatButton(title: "Describe a workout")
+                    .padding(.horizontal, DesignSystem.Spacing.padCardOuter)
+
                 if templates.isEmpty {
                     Text("No templates yet. Lay your first one.")
                         .font(DesignSystem.Typography.italicBody)

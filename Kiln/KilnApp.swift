@@ -7,6 +7,7 @@ struct KilnApp: App {
     @State private var authService = AuthService()
     @State private var syncService = WorkoutSyncService()
     @State private var alertSoundService = AlertSoundService()
+    @State private var chatService = WorkoutChatService()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -33,9 +34,13 @@ struct KilnApp: App {
             .environment(authService)
             .environment(syncService)
             .environment(alertSoundService)
+            .environment(chatService)
             .preferredColorScheme(.light)
             .onAppear {
                 authService.checkStoredAuth()
+            }
+            .onChange(of: authService.isAuthenticated) {
+                if !authService.isAuthenticated { chatService.reset() }
             }
         }
         .modelContainer(for: [

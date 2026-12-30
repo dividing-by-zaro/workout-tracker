@@ -163,6 +163,13 @@ final class WorkoutSessionManager {
             let workoutExercise = WorkoutExercise(order: index, exercise: exercise, workout: workout)
             context.insert(workoutExercise)
 
+            if let plan = templateExercise.activePlan(in: completedWorkouts) {
+                for (setIndex, planned) in plan.enumerated() {
+                    context.insert(planned.makeWorkoutSet(order: setIndex, for: workoutExercise))
+                }
+                continue
+            }
+
             let preFillData = PreFillService.preFillSets(
                 for: exercise,
                 setCount: templateExercise.defaultSets,
@@ -183,6 +190,24 @@ final class WorkoutSessionManager {
         }
 
         persistenceController.saveNow(using: context)
+
+        activeWorkout = workout
+        elapsedSeconds = 0
+        startElapsedTimer()
+        startLiveActivity()
+    }
+
+    // MARK: - Start Workout from Chat Draft
+
+    func startWorkout(from draft: WorkoutDraft, templateId: UUID? = nil, context: ModelContext) throws {
+        guard activeWorkout == nil else { return }
+        persistenceController.bind(context)
+
+        let workout = Workout(name: draft.name, templateId: templateId)
+        workout.notes = draft.notes
+        context.insert(workout)
+        try WorkoutDraftService.insertExercises(from: draft, into: workout, in: context)
+        try context.save()
 
         activeWorkout = workout
         elapsedSeconds = 0
